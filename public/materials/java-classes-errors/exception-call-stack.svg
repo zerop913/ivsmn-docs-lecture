@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380" role="img" aria-label="Исключение возникает в конструкторе Order и поднимается по стеку вызовов: createOrder, затем main; без catch программа завершается">
+<style>
+text{font-family:'Golos Text',Arial,sans-serif;fill:#292724;font-size:15px}
+.mono{font-family:'JetBrains Mono',Menlo,Consolas,monospace}
+.mut{fill:#716c63}
+.small{font-size:12.5px}
+.b{font-weight:600}
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292724"/></marker></defs>
+<rect width="100%" height="100%" fill="#fffdfa"/>
+<text x="40" y="30" text-anchor="start" class="b">Стек вызовов: последний вызванный метод — сверху</text>
+<rect x="40" y="50" width="400" height="68" fill="#f1eee7" stroke="#292724" stroke-width="1.5"/>
+<text x="56" y="78" text-anchor="start" class="mono b" style="font-size:14px">Order(...) — конструктор</text>
+<text x="56" y="102" text-anchor="start" class="mono mut" style="font-size:12px">throw new IllegalArgumentException(...)</text>
+<rect x="40" y="134" width="400" height="68" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="56" y="162" text-anchor="start" class="mono b" style="font-size:14px">createOrder("Блокнот", 0)</text>
+<text x="56" y="186" text-anchor="start" class="mono mut" style="font-size:12px">return new Order(title, 90, quantity);</text>
+<rect x="40" y="218" width="400" height="68" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="56" y="246" text-anchor="start" class="mono b" style="font-size:14px">main(args)</text>
+<text x="56" y="270" text-anchor="start" class="mono mut" style="font-size:12px">Order order = createOrder("Блокнот", 0);</text>
+<path d="M 440 84 C 560 84 560 168 446 168" fill="none" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="5 4"/>
+<path d="M 440 168 C 600 168 600 252 446 252" fill="none" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="5 4"/>
+<path d="M 440 252 C 620 252 640 300 600 330" fill="none" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="5 4"/>
+<text x="590" y="110" text-anchor="start" class="small">нет catch —</text>
+<text x="590" y="128" text-anchor="start" class="small">выходим из метода</text>
+<text x="610" y="200" text-anchor="start" class="small">нет catch —</text>
+<text x="610" y="218" text-anchor="start" class="small">выходим дальше</text>
+<rect x="40" y="320" width="560" height="46" fill="#fffdfa" stroke="#292724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="56" y="342" text-anchor="start" class="b" style="font-size:14px">JVM печатает stack trace, программа останавливается</text>
+<text x="56" y="359" text-anchor="start" class="mut small">строка «Заказ создан» не выполнится</text>
+</svg>

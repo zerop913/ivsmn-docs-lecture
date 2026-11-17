@@ -1,0 +1,662 @@
+---
+title: "Как взаимодействуют классы и как обрабатывать ошибки в Java"
+---
+
+# Как взаимодействуют классы и как обрабатывать ошибки
+
+Настоящая программа состоит не из одного класса, а из многих. Заказ знает свою стоимость, корзина хранит заказы, скидка пересчитывает сумму. Каждый класс отвечает за своё и обращается к другим через их методы.
+
+Чем больше частей, тем больше мест, где что-то может пойти не так. Пользователь ввёл буквы вместо числа, товар не нашёлся, файл не открылся. Программа должна не «падать» молча, а сообщить о проблеме тому, кто может её решить.
+
+После лекции вы сможете собрать программу из нескольких связанных классов, описать интерфейс и две его реализации, прочитать stack trace, перехватить исключение через `try`/`catch`, выбросить его через `throw` и создать собственный класс исключения.
+
+## Часть 1. Классы работают вместе
+
+## 1. Объект внутри объекта
+
+Возьмём класс `Order` из прошлых лекций и создадим корзину покупателя. Корзина **содержит** список заказов: у неё есть поле типа `List<Order>`.
+
+`Order.java`:
+
+```java
+public class Order {
+    private String title;
+    private int price;
+    private int quantity;
+
+    public Order(String title, int price, int quantity) {
+        this.title = title;
+        this.price = price;
+        this.quantity = quantity;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public int calculateTotal() {
+        return price * quantity;
+    }
+}
+```
+
+`Cart.java`:
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Cart {
+    private List<Order> orders = new ArrayList<>();
+
+    public void add(Order order) {
+        orders.add(order);
+    }
+
+    public int calculateTotal() {
+        int sum = 0;
+        for (Order order : orders) {
+            sum = sum + order.calculateTotal();
+        }
+        return sum;
+    }
+}
+```
+
+`CartDemo.java`:
+
+```java
+public class CartDemo {
+    public static void main(String[] args) {
+        Cart cart = new Cart();
+        cart.add(new Order("Тетрадь", 120, 2));
+        cart.add(new Order("Ручка", 50, 4));
+
+        System.out.println(cart.calculateTotal()); // 440
+    }
+}
+```
+
+Положите три файла в одну папку и запустите `CartDemo`. Из терминала: `javac *.java`, затем `java CartDemo`.
+
+Такая связь называется **композицией**: один объект состоит из других или владеет ими. Корзина **имеет** заказы. Поле `orders` создаётся сразу при объявлении, поэтому у каждой новой корзины свой пустой список.
+
+## 2. Каждый отвечает за своё
+
+Посмотрите, как `Cart` считает сумму. Корзина не знает, как устроен заказ: цена и количество закрыты модификатором `private`. Она просто **спрашивает** каждый заказ: `order.calculateTotal()`. Вызов метода другого объекта и есть способ, которым объекты взаимодействуют.
+
+| Класс | Что знает | Что умеет |
+|---|---|---|
+| `Order` | Название, цену, количество одного товара | Посчитать свою стоимость |
+| `Cart` | Список заказов | Добавить заказ, посчитать сумму корзины |
+| `CartDemo` | Ничего не хранит | Запускает программу: создаёт объекты и вызывает методы |
+
+Почему это удобно? Допустим, для заказов от десяти штук появилась оптовая цена. Изменится только метод `calculateTotal()` в `Order`, а `Cart` и `CartDemo` останутся прежними. Если бы корзина сама умножала `price * quantity`, формулу пришлось бы исправлять в нескольких местах.
+
+> Правило: данные и действия над ними должны жить в одном классе. Другие классы просят выполнить действие, а не берут данные, чтобы посчитать самим.
+
+## 3. Интерфейс: договор между классами
+
+Добавим скидки. Бывает «без скидки», бывает «10 % на всё», завтра появится «каждая третья тетрадь бесплатно». Корзине не нужно знать, как устроена каждая скидка. Ей важно одно: скидке можно передать сумму и получить новую.
+
+Такой договор в Java описывают **интерфейсом**. `Discount.java`:
+
+```java
+public interface Discount {
+    int apply(int total);
+}
+```
+
+У метода `apply` нет тела, только заголовок. Интерфейс говорит: «любая скидка обязана уметь `apply`». Как именно она это делает, решают классы, которые **реализуют** интерфейс.
+
+`NoDiscount.java`:
+
+```java
+public class NoDiscount implements Discount {
+    @Override
+    public int apply(int total) {
+        return total;
+    }
+}
+```
+
+`PercentDiscount.java`:
+
+```java
+public class PercentDiscount implements Discount {
+    private int percent;
+
+    public PercentDiscount(int percent) {
+        this.percent = percent;
+    }
+
+    @Override
+    public int apply(int total) {
+        return total - total * percent / 100;
+    }
+}
+```
+
+- `implements Discount` означает: класс выполняет договор. Компилятор проверит, что в классе есть метод `apply` с нужным заголовком.
+- `@Override` — пометка «этот метод выполняет требование интерфейса». Если ошибиться в имени или параметрах, компилятор об этом сообщит.
+
+Научим корзину пользоваться скидкой. В `Cart` появляются поле, метод и изменённый расчёт:
+
+```java
+private Discount discount = new NoDiscount();
+
+public void setDiscount(Discount discount) {
+    this.discount = discount;
+}
+
+public int calculateTotal() {
+    int sum = 0;
+    for (Order order : orders) {
+        sum = sum + order.calculateTotal();
+    }
+    return discount.apply(sum);
+}
+```
+
+В `main`:
+
+```java
+System.out.println(cart.calculateTotal()); // 440
+
+cart.setDiscount(new PercentDiscount(10));
+System.out.println(cart.calculateTotal()); // 396
+```
+
+![Объект Cart хранит ссылку на список заказов и на объект скидки; список хранит ссылки на объекты Order](/materials/java-classes-errors/cart-objects.svg)
+
+Поле `discount` имеет тип `Discount`, то есть тип интерфейса. В нём может лежать объект **любого** класса, реализующего этот интерфейс. Корзина вызывает `discount.apply(sum)` и не знает, какой код выполнится: `NoDiscount` вернёт сумму без изменений, `PercentDiscount` вычтет процент. Один и тот же вызов ведёт себя по-разному в зависимости от объекта. Это называется **полиморфизмом**.
+
+Чтобы добавить новый вид скидки, достаточно написать ещё один класс с `implements Discount`. Класс `Cart` при этом не меняется.
+
+Вы уже пользовались этой идеей: в прошлой лекции мы писали `List<Order> orders = new ArrayList<>()`. `List` — интерфейс, `ArrayList` — одна из его реализаций.
+
+**Попробуйте:** напишите класс `FixedDiscount implements Discount`, который вычитает фиксированную сумму, например 100 рублей, но не даёт итогу стать меньше нуля.
+
+## 4. Наследование: класс на основе другого
+
+Есть второй способ связать классы — **наследование**. Запись `class B extends A` означает: `B` получает поля и методы `A` и может добавить свои. `B` называют наследником (подклассом), `A` — родителем (суперклассом). В Java у класса может быть только один родитель.
+
+| | Интерфейс (`implements`) | Наследование (`extends`) |
+|---|---|---|
+| Что передаёт | Обязательство иметь методы | Готовые поля и методы родителя |
+| Сколько можно | Несколько интерфейсов | Только один родитель |
+| Когда использовать | Разные классы умеют одно действие по-своему | Новый класс — частный случай существующего |
+
+В учебных задачах наследование легко применить там, где оно не нужно. Начинайте с композиции и интерфейсов. В этой лекции `extends` понадобится в одном месте: чтобы создать собственный вид исключения. Для этого и разберёмся, что такое исключения.
+
+## Часть 2. Ошибки и исключения
+
+## 5. Три вида ошибок
+
+| Вид | Когда обнаруживается | Пример | Кто ловит |
+|---|---|---|---|
+| Ошибка компиляции | До запуска, при `javac` | Пропущена `;`, опечатка в имени, неверный тип | Компилятор: программа не запустится |
+| Ошибка выполнения (исключение) | Во время работы | Деление на ноль, индекс за границей списка, вызов метода у `null` | JVM: выбрасывает исключение |
+| Логическая ошибка | Иногда никогда | Скидка считается от суммы без одного товара | Только тесты и внимательная проверка |
+
+Первые находит компилятор, последние — только вы. Эта лекция о средних: о том, что делать, когда во время работы программы случилось то, что продолжать нельзя.
+
+## 6. Что такое исключение
+
+Добавим в `Order` защиту от неправильных данных. В прошлой лекции мы отметили, что проверять количество нужно и в конструкторе. Новая версия `Order.java`:
+
+```java
+public class Order {
+    private String title;
+    private int price;
+    private int quantity;
+
+    public Order(String title, int price, int quantity) {
+        if (price < 0) {
+            throw new IllegalArgumentException("Цена не может быть отрицательной: " + price);
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Количество должно быть больше нуля: " + quantity);
+        }
+        this.title = title;
+        this.price = price;
+        this.quantity = quantity;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public int calculateTotal() {
+        return price * quantity;
+    }
+}
+```
+
+Создадим заказ с нулевым количеством. `OrderApp.java`:
+
+```java
+public class OrderApp {
+    public static Order createOrder(String title, int quantity) {
+        return new Order(title, 90, quantity);
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Создаём заказ");
+        Order order = createOrder("Блокнот", 0);
+        System.out.println("Заказ создан");
+    }
+}
+```
+
+Вывод:
+
+```text
+Создаём заказ
+Exception in thread "main" java.lang.IllegalArgumentException: Количество должно быть больше нуля: 0
+	at Order.<init>(Order.java:11)
+	at OrderApp.createOrder(OrderApp.java:3)
+	at OrderApp.main(OrderApp.java:8)
+```
+
+Строка «Заказ создан» не появилась. Что произошло:
+
+1. `main` вызвал `createOrder`, тот вызвал конструктор `Order`.
+2. В конструкторе выполнился `throw new IllegalArgumentException(...)`: был создан **объект-исключение** с описанием проблемы, и его «бросили».
+3. С этого момента обычное выполнение остановилось. Java ищет, кто готов обработать исключение: сначала в конструкторе, потом в `createOrder`, потом в `main`.
+4. Обработчика нигде нет. Исключение вышло за пределы `main`, JVM напечатала отчёт и завершила программу.
+
+**Исключение** — это объект, который сообщает о проблеме и прерывает обычный ход программы, пока его не перехватят.
+
+![Исключение возникает в конструкторе Order и поднимается по стеку вызовов: createOrder, затем main; без catch программа завершается](/materials/java-classes-errors/exception-call-stack.svg)
+
+### Как читать stack trace
+
+Отчёт об исключении называется **stack trace** (трассировка стека). Он показывает цепочку вызовов в момент ошибки. Читайте его сверху вниз:
+
+| Строка | Что значит |
+|---|---|
+| `java.lang.IllegalArgumentException` | Тип исключения: какого рода проблема |
+| `Количество должно быть больше нуля: 0` | Сообщение: подробности, которые передали при создании |
+| `at Order.<init>(Order.java:11)` | Где исключение возникло. `<init>` — так в отчёте называется конструктор; `11` — номер строки в файле |
+| `at OrderApp.createOrder(OrderApp.java:3)` | Кто вызвал предыдущий метод |
+| `at OrderApp.main(OrderApp.java:8)` | С чего всё началось |
+
+В реальной программе верхние строки часто указывают на код стандартной библиотеки. Ищите **первую строку со своим классом**: обычно ошибка там или чуть выше. В среде разработки имена файлов в stack trace кликабельны.
+
+## 7. Перехват: `try` и `catch`
+
+Чтобы программа не завершалась, исключение нужно **перехватить**:
+
+```java
+try {
+    cart.add(new Order("Блокнот", 90, 0));
+    System.out.println("Добавили");
+} catch (IllegalArgumentException e) {
+    System.out.println("Не добавили: " + e.getMessage());
+}
+System.out.println(cart.calculateTotal());
+```
+
+Вывод:
+
+```text
+Не добавили: Количество должно быть больше нуля: 0
+440
+```
+
+Как это работает:
+
+1. Выполняется код внутри `try`.
+2. Если исключения нет, блок `catch` пропускается.
+3. Если возникло исключение, оставшиеся строки `try` **не выполняются**: «Добавили» не напечаталось. Управление переходит в `catch`, а в переменную `e` попадает объект-исключение.
+4. После `catch` программа продолжает работу как обычно.
+
+`e.getMessage()` возвращает текст, переданный при создании исключения. `e.printStackTrace()` напечатает полный stack trace: это полезно при отладке.
+
+### Несколько `catch`
+
+```java
+try {
+    int quantity = Integer.parseInt(input);
+    cart.add(new Order(title, price, quantity));
+} catch (NumberFormatException e) {
+    System.out.println("Количество должно быть числом");
+} catch (IllegalArgumentException e) {
+    System.out.println(e.getMessage());
+}
+```
+
+Блоки `catch` проверяются по порядку, и срабатывает первый подходящий. `NumberFormatException` — частный случай `IllegalArgumentException`, поэтому он должен стоять **раньше**. Если поставить общий тип первым, до частного дело не дойдёт, и компилятор сообщит об ошибке.
+
+Если реакция одинаковая, типы можно перечислить через `|`: `catch (NumberFormatException | ArithmeticException e)`.
+
+### `finally`
+
+```java
+try {
+    int quantity = Integer.parseInt("три");
+} catch (NumberFormatException e) {
+    System.out.println(e.getMessage()); // For input string: "три"
+} finally {
+    System.out.println("finally");      // выполнится в любом случае
+}
+```
+
+Блок `finally` выполняется **всегда**: и если исключения не было, и если оно перехвачено, и даже если не перехвачено. В нём завершают начатое: закрывают файл, освобождают ресурс, выводят «операция завершена».
+
+**Попробуйте:** уберите `catch` из примера выше, оставив `try` и `finally`. Что напечатается до stack trace, а что после?
+
+## 8. Исключения, которые вы встретите первыми
+
+| Исключение | Когда возникает | Пример |
+|---|---|---|
+| `NullPointerException` | Вызов метода или обращение к полю через `null` | `Order order = null; order.calculateTotal();` |
+| `ArrayIndexOutOfBoundsException`, `IndexOutOfBoundsException` | Индекс вне границ массива или списка | `list.get(list.size())` |
+| `ArithmeticException` | Целочисленное деление на ноль | `10 / 0` |
+| `NumberFormatException` | Строку нельзя превратить в число | `Integer.parseInt("три")` |
+| `IllegalArgumentException` | Метод получил недопустимый аргумент | Наш конструктор `Order` с количеством `0` |
+| `ConcurrentModificationException` | Список изменён во время перебора for-each | См. прошлую лекцию |
+| `UnsupportedOperationException` | Операция не поддерживается объектом | `List.of("a").add("b")` |
+
+Сообщения современной Java подробные. Например, для `null`:
+
+```text
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "Order.calculateTotal()" because "order" is null
+	at Npe.main(Npe.java:4)
+```
+
+Здесь прямо написано, какой метод не удалось вызвать и какая переменная оказалась `null`. Читайте сообщение целиком, прежде чем искать ошибку.
+
+Почти все исключения из таблицы — признак **ошибки в коде**, а не внешней проблемы. Правильная реакция на них — не обернуть код в `try`, а исправить причину: проверить `null`, поправить условие цикла, проверить делитель. Исключения — `NumberFormatException` при разборе пользовательского ввода и `IllegalArgumentException`, который мы бросаем сами.
+
+## 9. Бросаем исключение сами: `throw`
+
+Вернёмся к конструктору `Order`:
+
+```java
+if (quantity <= 0) {
+    throw new IllegalArgumentException("Количество должно быть больше нуля: " + quantity);
+}
+```
+
+Почему не `System.out.println("Ошибка")`, как в методе `changeQuantity` из прошлой лекции? Конструктор не может «отказаться» создать объект по-другому. Напечатав сообщение, он завершился бы обычным образом, и в программе появился бы заказ с нулевым количеством. А ещё вывод в консоль видит человек, но не вызывающий код: он не узнает, что что-то пошло не так.
+
+`throw` решает обе проблемы. Объект не создаётся, а вызывающий код получает исключение и сам решает, что делать: показать сообщение, попросить ввести данные заново или завершиться.
+
+Пишите в сообщении, **что не так и какое значение пришло**: «Количество должно быть больше нуля: 0» помогает больше, чем «Ошибка».
+
+## 10. Проверяемые и непроверяемые исключения
+
+Все исключения — классы, и они образуют иерархию наследования:
+
+![Иерархия исключений: Throwable делится на Error и Exception; RuntimeException и её потомки непроверяемые, остальные потомки Exception проверяемые](/materials/java-classes-errors/exception-hierarchy.svg)
+
+- **`Error`** — серьёзные сбои самой JVM: не хватило памяти, переполнился стек вызовов. Программа их обычно не обрабатывает.
+- **`RuntimeException` и её наследники** — **непроверяемые** (unchecked) исключения. Как правило, это ошибки программиста: `null`, неверный индекс, недопустимый аргумент. Компилятор не требует их обрабатывать.
+- **Остальные наследники `Exception`** — **проверяемые** (checked). Это проблемы, которые могут случиться в правильной программе: файл удалили, сеть недоступна. Компилятор **требует** решить, что с ними делать.
+
+Попробуем прочитать файл, ничего не обрабатывая:
+
+```java
+String text = Files.readString(Path.of("orders.txt"));
+```
+
+Программа не скомпилируется:
+
+```text
+error: unreported exception IOException; must be caught or declared to be thrown
+```
+
+«Исключение `IOException` не обработано: его нужно перехватить или объявить». Метод `readString` предупреждает, что может выбросить `IOException`, и Java требует от вызывающего кода выбрать одно из двух.
+
+**Перехватить** — `try`/`catch`:
+
+```java
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class FileRead {
+    public static void main(String[] args) {
+        try {
+            String text = Files.readString(Path.of("orders.txt"));
+            System.out.println(text);
+        } catch (IOException e) {
+            System.out.println("Не удалось прочитать файл: " + e.getMessage());
+        }
+    }
+}
+```
+
+**Объявить** — дописать `throws` в заголовок метода и передать решение тому, кто его вызвал:
+
+```java
+public static String loadOrders() throws IOException {
+    return Files.readString(Path.of("orders.txt"));
+}
+```
+
+Теперь `loadOrders` не обрабатывает ошибку, а честно сообщает в заголовке: «могу выбросить `IOException`». Тот, кто вызовет `loadOrders`, встанет перед тем же выбором.
+
+Не путайте два слова: `throw` **бросает** исключение (команда в теле метода), `throws` **предупреждает**, что метод может его бросить (часть заголовка).
+
+Когда делать своё исключение проверяемым, а когда нет? Официальное руководство Java даёт простое правило: если вызывающий код может разумно восстановиться после ошибки, исключение проверяемое; если сделать ничего нельзя, кроме исправления кода, — непроверяемое.
+
+## 11. Собственное исключение
+
+Добавим в корзину поиск по названию. Что делать, если товара нет? В прошлой лекции поиск возвращал `null`. Но про `null` легко забыть, и тогда программа упадёт с `NullPointerException` далеко от места настоящей проблемы. Отсутствие товара — ожидаемая ситуация, и вызывающий код должен её обработать. Значит, подходит проверяемое исключение.
+
+`OrderNotFoundException.java`:
+
+```java
+public class OrderNotFoundException extends Exception {
+    public OrderNotFoundException(String message) {
+        super(message);
+    }
+}
+```
+
+Это и есть то единственное место, где нам нужен `extends`: наш класс наследует `Exception`, поэтому он проверяемое исключение со всеми возможностями: `getMessage()`, stack trace. `super(message)` передаёт сообщение конструктору родителя, который его сохраняет. Имя класса заканчивается на `Exception` — так принято.
+
+Полная версия `Cart.java`:
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Cart {
+    private List<Order> orders = new ArrayList<>();
+    private Discount discount = new NoDiscount();
+
+    public void add(Order order) {
+        orders.add(order);
+    }
+
+    public void setDiscount(Discount discount) {
+        this.discount = discount;
+    }
+
+    public int calculateTotal() {
+        int sum = 0;
+        for (Order order : orders) {
+            sum = sum + order.calculateTotal();
+        }
+        return discount.apply(sum);
+    }
+
+    public Order findByTitle(String title) throws OrderNotFoundException {
+        for (Order order : orders) {
+            if (order.getTitle().equals(title)) {
+                return order;
+            }
+        }
+        throw new OrderNotFoundException("В корзине нет товара «" + title + "»");
+    }
+}
+```
+
+Если вызвать `cart.findByTitle("Ручка")` без обработки, компилятор остановит:
+
+```text
+error: unreported exception OrderNotFoundException; must be caught or declared to be thrown
+```
+
+Забыть про отсутствующий товар теперь невозможно. Полная версия `CartDemo.java`:
+
+```java
+public class CartDemo {
+    public static void main(String[] args) {
+        Cart cart = new Cart();
+        cart.add(new Order("Тетрадь", 120, 2));
+        cart.add(new Order("Ручка", 50, 4));
+        System.out.println(cart.calculateTotal());
+
+        cart.setDiscount(new PercentDiscount(10));
+        System.out.println(cart.calculateTotal());
+
+        try {
+            Order found = cart.findByTitle("Ластик");
+            System.out.println(found.calculateTotal());
+        } catch (OrderNotFoundException e) {
+            System.out.println("Ошибка: " + e.getMessage());
+        }
+
+        try {
+            cart.add(new Order("Блокнот", 90, 0));
+        } catch (IllegalArgumentException e) {
+            System.out.println("Не добавили: " + e.getMessage());
+        }
+        System.out.println(cart.calculateTotal());
+    }
+}
+```
+
+Вывод:
+
+```text
+440
+396
+Ошибка: В корзине нет товара «Ластик»
+Не добавили: Количество должно быть больше нуля: 0
+396
+```
+
+В папке должно быть семь файлов: `Order`, `Discount`, `NoDiscount`, `PercentDiscount`, `OrderNotFoundException`, `Cart`, `CartDemo`. Это уже небольшая, но настоящая программа из взаимодействующих классов.
+
+## 12. Ввод пользователя и `try` с ресурсами
+
+Типичная задача: попросить у пользователя число и не упасть, если он ввёл что-то другое. `ReadInput.java`:
+
+```java
+import java.util.Scanner;
+
+public class ReadInput {
+    public static void main(String[] args) {
+        try (Scanner scanner = new Scanner(System.in)) {
+            int quantity = 0;
+            while (quantity <= 0) {
+                System.out.print("Сколько штук? ");
+                String line = scanner.nextLine();
+                try {
+                    quantity = Integer.parseInt(line);
+                    if (quantity <= 0) {
+                        System.out.println("Нужно число больше нуля");
+                    }
+                } catch (NumberFormatException e) {
+                    System.out.println("Это не целое число: " + line);
+                }
+            }
+            System.out.println("Принято: " + quantity);
+        }
+    }
+}
+```
+
+Пример работы:
+
+```text
+Сколько штук? три
+Это не целое число: три
+Сколько штук? -2
+Нужно число больше нуля
+Сколько штук? 5
+Принято: 5
+```
+
+Цикл повторяет вопрос, пока не получит подходящее число. Исключение здесь ожидаемо: пользователи ошибаются, и программа к этому готова.
+
+Обратите внимание на `try (Scanner scanner = new Scanner(System.in))`. Это **`try` с ресурсами** (try-with-resources). Объект в круглых скобках будет **автоматически закрыт**, когда блок завершится, нормально или из-за исключения. Так работают со всем, что нужно закрывать: файлами, сетевыми соединениями, подключениями к базе данных. Раньше для этого писали `finally` с вызовом `close()`, теперь достаточно круглых скобок.
+
+## 13. Как не надо обрабатывать исключения
+
+**Пустой `catch`.** Самая вредная привычка:
+
+```java
+try {
+    cart.add(new Order(title, price, quantity));
+} catch (IllegalArgumentException e) {
+    // ничего
+}
+```
+
+Ошибка случилась, но о ней никто не узнает: заказ не добавлен, пользователь не предупреждён, в логах пусто. Как минимум сообщите об ошибке или выведите `e.getMessage()`.
+
+**Перехват всего подряд.** `catch (Exception e)` поймает и ожидаемую ошибку ввода, и `NullPointerException` из-за бага в вашем коде. Ловите конкретные типы, с которыми знаете, что делать.
+
+**Исключения вместо условий.** Если ошибку легко предотвратить проверкой, проверьте:
+
+```java
+// Плохо
+try {
+    System.out.println(orders.get(0).getTitle());
+} catch (IndexOutOfBoundsException e) {
+    System.out.println("Корзина пуста");
+}
+
+// Хорошо
+if (orders.isEmpty()) {
+    System.out.println("Корзина пуста");
+} else {
+    System.out.println(orders.get(0).getTitle());
+}
+```
+
+**Перехват там, где нечего делать.** Если метод не знает, как исправить ситуацию, пусть исключение идёт дальше через `throws`. Обрабатывают его там, где есть решение: например, в `main`, где можно показать сообщение пользователю.
+
+## 14. Частые ошибки и как их проверить
+
+| Ситуация | Что происходит | Что проверить |
+|---|---|---|
+| `unreported exception ...; must be caught or declared to be thrown` | Проверяемое исключение не обработано | Нужен `try`/`catch` или `throws` в заголовке метода |
+| `exception ... has already been caught` | Общий `catch` стоит раньше частного | Порядок блоков: от частного к общему |
+| Класс не компилируется: `is not abstract and does not override abstract method` | Не реализован метод интерфейса | Есть ли метод с тем же именем и параметрами? Добавьте `@Override` |
+| Программа «молча» работает неправильно | Пустой `catch` проглотил ошибку | Все ли `catch` сообщают о проблеме? |
+| После `catch` код использует переменную, которая так и не получила значение | Строка в `try` не выполнилась из-за исключения | Что будет в переменной, если исключение случилось? |
+| Перепутаны `throw` и `throws` | Ошибка компиляции | `throw` — в теле, бросает; `throws` — в заголовке, предупреждает |
+| Исключение указывает на строку в чужом коде | Причина — в вашем вызове | Найдите в stack trace первую строку со своим классом |
+
+Проверяя обработку ошибок, запускайте программу **с плохими данными** нарочно: ноль, отрицательное число, буквы вместо цифр, отсутствующее название, несуществующий файл. Для каждого случая заранее скажите, какое сообщение должно появиться.
+
+## Проверьте себя
+
+1. Что значит «корзина имеет заказы»? Почему `Cart` вызывает `order.calculateTotal()`, а не считает `price * quantity` сама?
+2. Что такое интерфейс? Что проверяет компилятор, когда видит `implements Discount`?
+3. Поле `discount` имеет тип `Discount`. Объекты каких классов можно в него положить? Что такое полиморфизм на этом примере?
+4. Чем ошибка компиляции отличается от исключения? Приведите по примеру.
+5. Прочитайте stack trace из раздела 6: где возникло исключение, кто вызвал этот код, с чего всё началось?
+6. Какие строки блока `try` выполнятся, если исключение возникло во второй из пяти? Когда выполняется `finally`?
+7. Чем `throw` отличается от `throws`?
+8. Почему `IOException` нужно обработать обязательно, а `NullPointerException` — нет? Какое правило выбора между checked и unchecked даёт документация Java?
+9. Почему для отсутствующего товара мы выбрали собственное проверяемое исключение, а не `null`?
+10. Что плохого в пустом блоке `catch`?
+
+Попробуйте расширить программу: добавьте в `Cart` метод `remove(String title)`, который удаляет заказ по названию и выбрасывает `OrderNotFoundException`, если такого нет. В `main` удалите существующий и несуществующий товар и объясните вывод программы.
+
+## Источники и что почитать
+
+- [Dev.java: Exceptions](https://dev.java/learn/language/annotations-exceptions/exceptions/) — официальный учебник: что такое исключение, `try`/`catch`/`finally`, try-with-resources, `throw` и `throws`.
+- [Dev.java: Unchecked Exceptions — The Controversy](https://dev.java/learn/language/annotations-exceptions/exceptions/unchecked-exception-controversy/) — откуда взялось правило выбора между проверяемыми и непроверяемыми исключениями.
+- [Dev.java: Interfaces](https://dev.java/learn/language/oop/interfaces/) — интерфейсы и их реализация.
+- [Хабр: «Исключения в Java, Часть I (try-catch-finally)»](https://habr.com/ru/companies/golovachcourses/articles/223821/) и [«Часть II (checked/unchecked)»](https://habr.com/ru/companies/golovachcourses/articles/225585/) — подробный разбор на русском с примерами на каждое правило.
+- [Документация Java 21: класс `Exception`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Exception.html) — список стандартных наследников и методов.

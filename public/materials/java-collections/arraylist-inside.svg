@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" role="img" aria-label="Устройство ArrayList: переменная ссылается на объект списка, внутри которого массив на 10 ячеек, заполнены три">
+<style>
+text{font-family:'Golos Text',Arial,sans-serif;fill:#292724;font-size:15px}
+.mono{font-family:'JetBrains Mono',Menlo,Consolas,monospace}
+.mut{fill:#716c63}
+.small{font-size:12.5px}
+.b{font-weight:600}
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292724"/></marker></defs>
+<rect width="100%" height="100%" fill="#fffdfa"/>
+<rect x="40" y="40" width="130" height="46" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="105" y="69" text-anchor="middle" class="mono b">titles</text>
+<text x="105" y="28" text-anchor="middle" class="mut small">переменная</text>
+<line x1="170" y1="63" x2="258" y2="63" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="260" y="22" width="250" height="90" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="276" y="46" text-anchor="start" class="b">объект ArrayList</text>
+<text x="276" y="72" text-anchor="start" class="mono">size = 3</text>
+<text x="276" y="96" text-anchor="start" class="mono">elementData</text>
+<path d="M 400 92 L 470 92 L 470 150 L 60 150 L 60 176" fill="none" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="530" y="50" text-anchor="start" class="mut small">size — сколько элементов</text>
+<text x="530" y="68" text-anchor="start" class="mut small">лежит в списке сейчас</text>
+<rect x="40" y="180" width="68" height="52" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="74.0" y="172" text-anchor="middle" class="mono mut small">0</text>
+<text x="74.0" y="211" text-anchor="middle" style="font-size:12.5px">Тетрадь</text>
+<rect x="108" y="180" width="68" height="52" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="142.0" y="172" text-anchor="middle" class="mono mut small">1</text>
+<text x="142.0" y="211" text-anchor="middle" style="font-size:12.5px">Ручка</text>
+<rect x="176" y="180" width="68" height="52" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="210.0" y="172" text-anchor="middle" class="mono mut small">2</text>
+<text x="210.0" y="211" text-anchor="middle" style="font-size:12.5px">Карандаш</text>
+<rect x="244" y="180" width="68" height="52" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="278.0" y="172" text-anchor="middle" class="mono mut small">3</text>
+<text x="278.0" y="211" text-anchor="middle" class="mut" style="font-size:12px">пусто</text>
+<rect x="312" y="180" width="68" height="52" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="346.0" y="172" text-anchor="middle" class="mono mut small">4</text>
+<text x="346.0" y="211" text-anchor="middle" class="mut" style="font-size:12px">пусто</text>
+<rect x="380" y="180" width="68" height="52" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="414.0" y="172" text-anchor="middle" class="mono mut small">5</text>
+<text x="414.0" y="211" text-anchor="middle" class="mut" style="font-size:12px">пусто</text>
+<rect x="448" y="180" width="68" height="52" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="482.0" y="172" text-anchor="middle" class="mono mut small">6</text>
+<text x="482.0" y="211" text-anchor="middle" class="mut" style="font-size:12px">пусто</text>
+<rect x="516" y="180" width="68" height="52" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="550.0" y="172" text-anchor="middle" class="mono mut small">7</text>
+<text x="550.0" y="211" text-anchor="middle" class="mut" style="font-size:12px">пусто</text>
+<rect x="584" y="180" width="68" height="52" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="618.0" y="172" text-anchor="middle" class="mono mut small">8</text>
+<text x="618.0" y="211" text-anchor="middle" class="mut" style="font-size:12px">пусто</text>
+<rect x="652" y="180" width="68" height="52" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="686.0" y="172" text-anchor="middle" class="mono mut small">9</text>
+<text x="686.0" y="211" text-anchor="middle" class="mut" style="font-size:12px">пусто</text>
+<path d="M 40 244 L 40 252 L 244 252 L 244 244" fill="none" stroke="#292724" stroke-width="1.5"/>
+<text x="142.0" y="272" text-anchor="middle" class="mono" style="font-size:13px">size() = 3</text>
+<path d="M 40 284 L 40 292 L 720 292 L 720 284" fill="none" stroke="#292724" stroke-width="1.5"/>
+<text x="380" y="314" text-anchor="middle" class="mut" style="font-size:13px">вместимость (capacity) = 10: место уже выделено, но get(3) всё равно ошибка</text>
+</svg>

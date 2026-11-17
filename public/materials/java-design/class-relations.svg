@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" width="760" height="470" role="img" aria-label="Обозначения связей между классами на UML-диаграмме: зависимость, ассоциация, агрегация, композиция, наследование и реализация интерфейса, с примерами из магазина">
+<style>
+text{font-family:'Golos Text',Arial,sans-serif;fill:#292724;font-size:15px}
+.mono{font-family:'JetBrains Mono',Menlo,Consolas,monospace}
+.mut{fill:#716c63}
+.small{font-size:12.5px}
+.b{font-weight:600}
+</style>
+<defs><marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/></marker><marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/></marker><marker id="diaf" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M0,5 L8,0 L16,5 L8,10 z" fill="#292724"/></marker><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292724"/></marker></defs>
+<rect width="100%" height="100%" fill="#fffdfa"/>
+<text x="30" y="30" text-anchor="start" class="b">Связь</text>
+<text x="180" y="30" text-anchor="start" class="b">Пример</text>
+<text x="30" y="68" text-anchor="start" class="b" style="font-size:14px">Зависимость</text>
+<text x="30" y="88" text-anchor="start" class="mut small">использует временно</text>
+<rect x="180" y="52" width="140" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="250" y="76" text-anchor="middle" class="mono" style="font-size:12.5px">ReportPrinter</text>
+<rect x="420" y="52" width="130" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="485" y="76" text-anchor="middle" class="mono" style="font-size:12.5px">Order</text>
+<line x1="320" y1="71" x2="418" y2="71" stroke="#292724" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+<text x="570" y="68" text-anchor="start" class="mut" style="font-size:12.5px">метод получает</text>
+<text x="570" y="84" text-anchor="start" class="mut" style="font-size:12.5px">Order параметром</text>
+<line x1="20" y1="112" x2="740" y2="112" stroke="#dfdcd5" stroke-width="1"/>
+<text x="30" y="138" text-anchor="start" class="b" style="font-size:14px">Ассоциация</text>
+<text x="30" y="158" text-anchor="start" class="mut small">знает о другом</text>
+<rect x="180" y="122" width="140" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="250" y="146" text-anchor="middle" class="mono" style="font-size:12.5px">Order</text>
+<rect x="420" y="122" width="130" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="485" y="146" text-anchor="middle" class="mono" style="font-size:12.5px">Customer</text>
+<line x1="320" y1="141" x2="418" y2="141" stroke="#292724" stroke-width="1.4" marker-end="url(#arr)"/>
+<text x="570" y="138" text-anchor="start" class="mut" style="font-size:12.5px">поле customer</text>
+<text x="570" y="154" text-anchor="start" class="mut" style="font-size:12.5px">оба живут независимо</text>
+<line x1="20" y1="182" x2="740" y2="182" stroke="#dfdcd5" stroke-width="1"/>
+<text x="30" y="208" text-anchor="start" class="b" style="font-size:14px">Агрегация</text>
+<text x="30" y="228" text-anchor="start" class="mut small">содержит, но не владеет</text>
+<rect x="180" y="192" width="140" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="250" y="216" text-anchor="middle" class="mono" style="font-size:12.5px">Cart</text>
+<rect x="420" y="192" width="130" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="485" y="216" text-anchor="middle" class="mono" style="font-size:12.5px">Product</text>
+<line x1="321" y1="211" x2="418" y2="211" stroke="#292724" stroke-width="1.4" marker-start="url(#dia)" marker-end="url(#arr)"/>
+<text x="570" y="208" text-anchor="start" class="mut" style="font-size:12.5px">товары существуют</text>
+<text x="570" y="224" text-anchor="start" class="mut" style="font-size:12.5px">и без корзины</text>
+<line x1="20" y1="252" x2="740" y2="252" stroke="#dfdcd5" stroke-width="1"/>
+<text x="30" y="278" text-anchor="start" class="b" style="font-size:14px">Композиция</text>
+<text x="30" y="298" text-anchor="start" class="mut small">владеет частями</text>
+<rect x="180" y="262" width="140" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="250" y="286" text-anchor="middle" class="mono" style="font-size:12.5px">Order</text>
+<rect x="420" y="262" width="130" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="485" y="286" text-anchor="middle" class="mono" style="font-size:12.5px">OrderLine</text>
+<line x1="321" y1="281" x2="418" y2="281" stroke="#292724" stroke-width="1.4" marker-start="url(#diaf)" marker-end="url(#arr)"/>
+<text x="570" y="278" text-anchor="start" class="mut" style="font-size:12.5px">строки заказа исчезают</text>
+<text x="570" y="294" text-anchor="start" class="mut" style="font-size:12.5px">вместе с ним</text>
+<line x1="20" y1="322" x2="740" y2="322" stroke="#dfdcd5" stroke-width="1"/>
+<text x="30" y="348" text-anchor="start" class="b" style="font-size:14px">Наследование</text>
+<text x="30" y="368" text-anchor="start" class="mut small">является</text>
+<rect x="180" y="332" width="140" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="250" y="356" text-anchor="middle" class="mono" style="font-size:12.5px">Book</text>
+<rect x="420" y="332" width="130" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="485" y="356" text-anchor="middle" class="mono" style="font-size:12.5px">Product</text>
+<line x1="320" y1="351" x2="418" y2="351" stroke="#292724" stroke-width="1.4" marker-end="url(#tri)"/>
+<text x="570" y="348" text-anchor="start" class="mut" style="font-size:12.5px">extends</text>
+<line x1="20" y1="392" x2="740" y2="392" stroke="#dfdcd5" stroke-width="1"/>
+<text x="30" y="418" text-anchor="start" class="b" style="font-size:14px">Реализация</text>
+<text x="30" y="438" text-anchor="start" class="mut small">умеет</text>
+<rect x="180" y="402" width="140" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="250" y="426" text-anchor="middle" class="mono" style="font-size:12.5px">PercentDiscount</text>
+<rect x="420" y="402" width="130" height="38" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="485" y="426" text-anchor="middle" class="mono" style="font-size:12.5px">Discount</text>
+<line x1="320" y1="421" x2="418" y2="421" stroke="#292724" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+<text x="570" y="418" text-anchor="start" class="mut" style="font-size:12.5px">implements</text>
+</svg>

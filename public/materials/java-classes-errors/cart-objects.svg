@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380" role="img" aria-label="Объект Cart хранит ссылку на список заказов и на объект скидки; список хранит ссылки на объекты Order">
+<style>
+text{font-family:'Golos Text',Arial,sans-serif;fill:#292724;font-size:15px}
+.mono{font-family:'JetBrains Mono',Menlo,Consolas,monospace}
+.mut{fill:#716c63}
+.small{font-size:12.5px}
+.b{font-weight:600}
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292724"/></marker></defs>
+<rect width="100%" height="100%" fill="#fffdfa"/>
+<rect x="30" y="40" width="110" height="44" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="85" y="68" text-anchor="middle" class="mono b">cart</text>
+<text x="85" y="28" text-anchor="middle" class="mut small">переменная в main</text>
+<line x1="140" y1="62" x2="198" y2="62" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="200" y="24" width="220" height="96" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="214" y="48" text-anchor="start" class="b">объект Cart</text>
+<text x="214" y="74" text-anchor="start" class="mono">orders</text>
+<text x="214" y="100" text-anchor="start" class="mono">discount</text>
+<path d="M 290 70 L 330 70 L 330 160 L 300 160 L 300 178" fill="none" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<path d="M 310 96 L 560 96 L 560 58 L 578 58" fill="none" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="580" y="24" width="160" height="70" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="594" y="48" text-anchor="start" class="b" style="font-size:14px">PercentDiscount</text>
+<text x="594" y="74" text-anchor="start" class="mono" style="font-size:13px">percent = 10</text>
+<text x="580" y="116" text-anchor="start" class="mut small">реализует Discount</text>
+<rect x="200" y="180" width="300" height="64" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="214" y="204" text-anchor="start" class="b">объект ArrayList&lt;Order&gt;</text>
+<rect x="214" y="214" width="80" height="24" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="254" y="231" text-anchor="middle" class="mono small">[0]</text>
+<rect x="304" y="214" width="80" height="24" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="344" y="231" text-anchor="middle" class="mono small">[1]</text>
+<line x1="254" y1="238" x2="140" y2="290" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="344" y1="238" x2="430" y2="290" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="30" y="292" width="220" height="76" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="44" y="314" text-anchor="start" class="b" style="font-size:14px">объект Order</text>
+<text x="44" y="338" text-anchor="start" class="mono" style="font-size:12.5px">title = "Тетрадь"</text>
+<text x="44" y="358" text-anchor="start" class="mono" style="font-size:12.5px">price = 120, quantity = 2</text>
+<rect x="330" y="292" width="220" height="76" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="344" y="314" text-anchor="start" class="b" style="font-size:14px">объект Order</text>
+<text x="344" y="338" text-anchor="start" class="mono" style="font-size:12.5px">title = "Ручка"</text>
+<text x="344" y="358" text-anchor="start" class="mono" style="font-size:12.5px">price = 50, quantity = 4</text>
+<text x="580" y="200" text-anchor="start" class="mut small">Стрелка — ссылка:</text>
+<text x="580" y="220" text-anchor="start" class="mut small">поле хранит не сам объект,</text>
+<text x="580" y="240" text-anchor="start" class="mut small">а адрес, по которому</text>
+<text x="580" y="260" text-anchor="start" class="mut small">его можно найти</text>
+</svg>

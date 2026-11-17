@@ -1,19 +1,43 @@
+# ivsmn.ru: лекции и практики (Next.js standalone) на общем VPS.
+# Свой пользователь, свой порт (3200), потолок памяти: соседям не мешает.
 [Unit]
-Description=ivsmn documentation site
-After=network.target
+Description=ivsmn.ru documentation site
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=/opt/ivsmn-releases/current
+User=ivsmn
+Group=ivsmn
+WorkingDirectory=/opt/ivsmn/current
 Environment=NODE_ENV=production
 Environment=HOSTNAME=127.0.0.1
-Environment=PORT=3000
-# Optional file with TEACHER_ACCESS_USERNAME and TEACHER_ACCESS_PASSWORD.
-# Without a password the private route stays closed.
+Environment=PORT=3200
+Environment=NODE_OPTIONS=--max-old-space-size=384
+# TEACHER_ACCESS_USERNAME / TEACHER_ACCESS_PASSWORD. Без пароля закрытый раздел недоступен.
 EnvironmentFile=-/etc/ivsmn/teacher.env
 ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=5
+SuccessExitStatus=143
+
+MemoryHigh=450M
+MemoryMax=600M
+CPUQuota=100%
+TasksMax=64
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/opt/ivsmn/releases
 
 [Install]
 WantedBy=multi-user.target

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" role="img" aria-label="Конвейер Stream API: источник products.stream, промежуточные операции filter, sorted, map и терминальная операция toList, которая запускает вычисление и возвращает список названий">
+<style>
+text{font-family:'Golos Text',Arial,sans-serif;fill:#292724;font-size:15px}
+.mono{font-family:'JetBrains Mono',Menlo,Consolas,monospace}
+.mut{fill:#716c63}
+.small{font-size:12.5px}
+.b{font-weight:600}
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292724"/></marker></defs>
+<rect width="100%" height="100%" fill="#fffdfa"/>
+<text x="90.0" y="40" text-anchor="middle" class="mut small">источник</text>
+<rect x="20" y="50" width="140" height="60" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="90.0" y="76" text-anchor="middle" class="mono b" style="font-size:13px">products</text>
+<text x="90.0" y="96" text-anchor="middle" class="mono" style="font-size:12px">.stream()</text>
+<text x="250.0" y="40" text-anchor="middle" class="mut small">промежуточная</text>
+<rect x="180" y="50" width="140" height="60" fill="#f1eee7" stroke="#292724" stroke-width="1.5"/>
+<text x="250.0" y="76" text-anchor="middle" class="mono b" style="font-size:13px">.filter()</text>
+<text x="250.0" y="96" text-anchor="middle" class="mono" style="font-size:12px">цена &lt; 1000</text>
+<text x="410.0" y="40" text-anchor="middle" class="mut small">промежуточная</text>
+<rect x="340" y="50" width="140" height="60" fill="#f1eee7" stroke="#292724" stroke-width="1.5"/>
+<text x="410.0" y="76" text-anchor="middle" class="mono b" style="font-size:13px">.sorted()</text>
+<text x="410.0" y="96" text-anchor="middle" class="mono" style="font-size:12px">по цене</text>
+<text x="570.0" y="40" text-anchor="middle" class="mut small">промежуточная</text>
+<rect x="500" y="50" width="140" height="60" fill="#f1eee7" stroke="#292724" stroke-width="1.5"/>
+<text x="570.0" y="76" text-anchor="middle" class="mono b" style="font-size:13px">.map()</text>
+<text x="570.0" y="96" text-anchor="middle" class="mono" style="font-size:12px">→ название</text>
+<text x="700.0" y="40" text-anchor="middle" class="mut small">терминальная</text>
+<rect x="660" y="50" width="80" height="60" fill="#fffdfa" stroke="#292724" stroke-width="1.5"/>
+<text x="700.0" y="76" text-anchor="middle" class="mono b" style="font-size:13px">.toList()</text>
+<line x1="160" y1="80" x2="178" y2="80" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="320" y1="80" x2="338" y2="80" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="480" y1="80" x2="498" y2="80" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="640" y1="80" x2="658" y2="80" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="20" y="150" text-anchor="start" class="b" style="font-size:13px">после stream()</text>
+<text x="170" y="150" text-anchor="start" class="mut" style="font-size:13px">6 товаров</text>
+<text x="270" y="150" text-anchor="start" class="mono" style="font-size:12px">Ноутбук 60000, Тетрадь 120, Мышь 900,</text>
+<text x="270" y="166" text-anchor="start" class="mono" style="font-size:12px">Ручка 50, Кофе 800, Чай 300</text>
+<text x="20" y="192" text-anchor="start" class="b" style="font-size:13px">после filter</text>
+<text x="170" y="192" text-anchor="start" class="mut" style="font-size:13px">5 товаров</text>
+<text x="270" y="192" text-anchor="start" class="mono" style="font-size:12px">без ноутбука</text>
+<text x="20" y="234" text-anchor="start" class="b" style="font-size:13px">после sorted</text>
+<text x="170" y="234" text-anchor="start" class="mut" style="font-size:13px">5 товаров</text>
+<text x="270" y="234" text-anchor="start" class="mono" style="font-size:12px">Ручка 50, Тетрадь 120, Чай 300,</text>
+<text x="270" y="250" text-anchor="start" class="mono" style="font-size:12px">Кофе 800, Мышь 900</text>
+<text x="20" y="276" text-anchor="start" class="b" style="font-size:13px">результат toList</text>
+<text x="170" y="276" text-anchor="start" class="mut" style="font-size:13px">5 строк</text>
+<text x="270" y="276" text-anchor="start" class="mono" style="font-size:12px">[Ручка, Тетрадь, Чай, Кофе, Мышь]</text>
+<text x="20" y="320" text-anchor="start" class="mut small">Пока не вызвана терминальная операция, промежуточные ничего не делают: поток ленивый</text>
+</svg>

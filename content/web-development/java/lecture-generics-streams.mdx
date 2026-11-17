@@ -1,0 +1,519 @@
+---
+title: "Обобщения, лямбды, сортировка и Stream API в Java"
+---
+
+# Обобщения, лямбды, сортировка и Stream API
+
+С коллекциями мы работали с первых недель: писали `List<Order>`, сортировали через `Comparator.comparing(...)`, удаляли через `removeIf(order -> ...)`. Тогда эти записи использовались по шаблону. Теперь разберём, что за ними стоит.
+
+**Обобщения** (generics) позволяют писать классы и методы, которые работают с любым типом и при этом проверяются компилятором. **Лямбда-выражения** позволяют передать в метод не данные, а действие. Вместе они дают **Stream API** — способ обрабатывать коллекции короткими цепочками операций.
+
+После лекции вы сможете написать собственный обобщённый класс и метод, сравнивать объекты через `Comparable` и `Comparator`, записывать лямбды и ссылки на методы, выбрать подходящую реализацию `Set`, `Map` или `Queue` и решить задачу обработки данных через Stream API.
+
+## 1. Зачем нужны обобщения
+
+До Java 5 списки были «просто списками объектов»:
+
+```java
+List raw = new ArrayList();
+raw.add("текст");
+raw.add(42);                 // компилятор не возражает
+
+for (Object o : raw) {
+    String s = (String) o;   // ClassCastException на втором элементе
+}
+```
+
+В такой список можно положить что угодно, а доставать приходится с приведением типа. Ошибка обнаружится только **при выполнении** программы, и, возможно, у пользователя.
+
+С обобщениями тип элементов указывается в угловых скобках:
+
+```java
+List<String> titles = new ArrayList<>();
+titles.add("текст");
+titles.add(42);              // ошибка компиляции
+String s = titles.get(0);    // приведение не нужно
+```
+
+Обобщения переносят ошибки типов **с этапа выполнения на этап компиляции**. Тип в скобках называют **параметром типа**, а `List<String>` — параметризованным типом.
+
+## 2. Собственный обобщённый класс
+
+Параметр типа можно объявить и в своём классе. Обычно его обозначают одной заглавной буквой: `T` (type), `E` (element), `K` и `V` (key, value).
+
+```java
+public class Box<T> {
+    private T value;
+
+    public Box(T value) {
+        this.value = value;
+    }
+
+    public T get() {
+        return value;
+    }
+
+    public boolean isEmpty() {
+        return value == null;
+    }
+}
+```
+
+```java
+Box<String> titleBox = new Box<>("Тетрадь");
+String title = titleBox.get(); // тип известен, приведение не нужно
+
+Box<Integer> countBox = new Box<>(5);
+Box<Order> orderBox = new Box<>(new Order("Ручка", 4));
+```
+
+Класс написан один раз, а работает с любым типом. Вместо `T` при использовании подставляется конкретный класс. Именно так устроены `ArrayList<E>`, `HashMap<K, V>` и `Optional<T>` из стандартной библиотеки.
+
+Ограничения:
+
+- Параметром типа может быть только **ссылочный тип**: `Box<int>` не скомпилируется, нужен `Box<Integer>`.
+- Информация о `T` существует только при компиляции. Во время выполнения JVM не знает, `Box<String>` это или `Box<Integer>` (это называется **стиранием типов**). Поэтому внутри класса нельзя написать `new T()`.
+
+## 3. Обобщённые методы и ограничения типа
+
+Параметр типа можно объявить и у отдельного метода — перед типом результата:
+
+```java
+static <T> T firstOrDefault(List<T> list, T defaultValue) {
+    return list.isEmpty() ? defaultValue : list.get(0);
+}
+```
+
+```java
+firstOrDefault(List.of(), "пусто");  // "пусто"
+firstOrDefault(List.of(3, 4), 0);    // 3
+```
+
+Компилятор сам выводит `T` из аргументов.
+
+Иногда от типа требуется определённая способность. Например, чтобы найти максимум, элементы нужно уметь сравнивать. Это записывают **ограничением** `extends`:
+
+```java
+static <T extends Comparable<T>> T max(List<T> list) {
+    T best = list.get(0);
+    for (T item : list) {
+        if (item.compareTo(best) > 0) {
+            best = item;
+        }
+    }
+    return best;
+}
+```
+
+```java
+max(List.of(3, 9, 2));                     // 9
+max(List.of("груша", "яблоко", "арбуз"));  // "яблоко" — по алфавиту последнее
+```
+
+`T extends Comparable<T>` означает: «`T` — любой тип, который умеет сравниваться сам с собой». Поэтому внутри метода можно вызвать `compareTo`. Передать список объектов, которые сравнивать не умеют, не получится: компилятор не пропустит. В ограничениях слово `extends` используется и для классов, и для интерфейсов.
+
+В чужом коде вы встретите **подстановочный знак** `?`: например, `List<? extends Product>` означает «список товаров или любых их наследников». Подробно его разбирают в продвинутых курсах; для начала достаточно уметь его прочитать.
+
+## 4. Сравнение объектов: `Comparable` и `Comparator`
+
+Чтобы отсортировать объекты, Java должна уметь ответить, какой из двух «меньше». Есть два способа ей это объяснить.
+
+### `Comparable`: естественный порядок
+
+Класс реализует интерфейс `Comparable<T>` и его метод `compareTo`. Метод возвращает **отрицательное число**, если текущий объект меньше другого, **ноль** — если равны, **положительное** — если больше.
+
+```java
+public class Product implements Comparable<Product> {
+    private final String title;
+    private final String category;
+    private final int price;
+
+    public Product(String title, String category, int price) {
+        this.title = title;
+        this.category = category;
+        this.price = price;
+    }
+
+    public String getTitle() { return title; }
+    public String getCategory() { return category; }
+    public int getPrice() { return price; }
+
+    @Override
+    public int compareTo(Product other) {
+        return Integer.compare(price, other.price);
+    }
+
+    @Override
+    public String toString() {
+        return title + " (" + price + ")";
+    }
+}
+```
+
+`Integer.compare(a, b)` возвращает −1, 0 или 1 и не страдает от переполнения, в отличие от записи `a - b`.
+
+Теперь товары можно сортировать без дополнительных указаний — по цене:
+
+```java
+List<Product> products = new ArrayList<>(List.of(
+    new Product("Ноутбук", "техника", 60000),
+    new Product("Тетрадь", "канцелярия", 120),
+    new Product("Мышь", "техника", 900),
+    new Product("Ручка", "канцелярия", 50),
+    new Product("Кофе", "продукты", 800),
+    new Product("Чай", "продукты", 300)
+));
+
+Collections.sort(products);
+// [Ручка (50), Тетрадь (120), Чай (300), Кофе (800), Мышь (900), Ноутбук (60000)]
+```
+
+Это **естественный порядок** класса. `String` сравнивается по алфавиту, числа — по величине, потому что эти классы реализуют `Comparable`. Наш метод `max` из раздела 3 теперь работает и для товаров.
+
+### `Comparator`: любой порядок снаружи класса
+
+Естественный порядок один, а сортировать нужно по-разному: по названию, по категории, по убыванию цены. Для этого порядок задают **снаружи** класса объектом `Comparator`:
+
+```java
+products.sort(Comparator.comparing(Product::getTitle));
+// [Кофе (800), Мышь (900), Ноутбук (60000), Ручка (50), Тетрадь (120), Чай (300)]
+
+products.sort(Comparator.comparingInt(Product::getPrice).reversed());
+// по убыванию цены
+
+products.sort(Comparator.comparing(Product::getCategory)
+        .thenComparing(Product::getPrice, Comparator.reverseOrder()));
+// по категории, внутри категории — от дорогого к дешёвому
+// [Тетрадь (120), Ручка (50), Кофе (800), Чай (300), Ноутбук (60000), Мышь (900)]
+```
+
+| | `Comparable` | `Comparator` |
+|---|---|---|
+| Где описан порядок | Внутри класса, метод `compareTo` | Снаружи, отдельный объект с методом `compare` |
+| Сколько порядков | Один — естественный | Сколько угодно |
+| Как использовать | `Collections.sort(list)`, `TreeSet`, `max` | `list.sort(comparator)`, `new TreeSet<>(comparator)` |
+| Когда выбрать | У объектов есть очевидный порядок: числа, даты, строки | Порядок зависит от задачи или класс изменить нельзя |
+
+## 5. Лямбда-выражения
+
+`Comparator` — интерфейс с одним абстрактным методом `compare`. Раньше, чтобы создать такой объект, писали **анонимный класс** — класс без имени, объявленный прямо в месте использования:
+
+```java
+Comparator<Product> byTitleLength = new Comparator<Product>() {
+    @Override
+    public int compare(Product p1, Product p2) {
+        return p1.getTitle().length() - p2.getTitle().length();
+    }
+};
+```
+
+Пять строк ради одного выражения. С Java 8 то же самое записывают **лямбда-выражением**:
+
+```java
+Comparator<Product> byTitleLength = (p1, p2) -> p1.getTitle().length() - p2.getTitle().length();
+```
+
+Лямбда — это **короткая запись реализации интерфейса с одним методом**. Слева от стрелки — параметры, справа — тело.
+
+| Форма | Пример |
+|---|---|
+| Один параметр, скобки можно не писать | `p -> p.getPrice() < 500` |
+| Несколько параметров | `(a, b) -> a + b` |
+| Без параметров | `() -> new ArrayList<>()` |
+| Тело из нескольких строк | `p -> { int d = p.getPrice() / 10; return d; }` |
+
+Типы параметров компилятор выводит сам из контекста.
+
+### Функциональные интерфейсы
+
+Интерфейс с **одним абстрактным методом** называется **функциональным**. Только такой интерфейс можно реализовать лямбдой. Часто его помечают аннотацией `@FunctionalInterface`. Наш `Discount` из лекции о взаимодействии классов тоже функциональный: скидку можно было бы записать как `total -> total - 100`.
+
+В пакете `java.util.function` есть готовые функциональные интерфейсы на все случаи:
+
+| Интерфейс | Метод | Что делает | Пример |
+|---|---|---|---|
+| `Predicate<T>` | `boolean test(T t)` | Проверяет условие | `Predicate<Product> cheap = p -> p.getPrice() < 500;` |
+| `Function<T, R>` | `R apply(T t)` | Превращает `T` в `R` | `Function<Product, String> title = p -> p.getTitle();` |
+| `Consumer<T>` | `void accept(T t)` | Делает что-то со значением | `Consumer<String> printer = s -> System.out.println(s);` |
+| `Supplier<T>` | `T get()` | Создаёт значение | `Supplier<List<String>> maker = () -> new ArrayList<>();` |
+| `BinaryOperator<T>` | `T apply(T a, T b)` | Объединяет два значения | `BinaryOperator<Integer> add = (x, y) -> x + y;` |
+
+```java
+cheap.test(products.get(0));   // true или false
+title.apply(products.get(0));  // название
+printer.accept("Привет");      // выведет строку
+```
+
+Теперь понятно, что принимает `removeIf`: `Predicate`. А `list.forEach(...)` принимает `Consumer`.
+
+### Ссылки на методы
+
+Если лямбда просто вызывает существующий метод, её можно записать ещё короче — **ссылкой на метод** через `::`:
+
+| Вид | Лямбда | Ссылка на метод |
+|---|---|---|
+| Метод объекта, полученного параметром | `p -> p.getTitle()` | `Product::getTitle` |
+| Статический метод | `s -> Integer.parseInt(s)` | `Integer::parseInt` |
+| Метод конкретного объекта | `s -> System.out.println(s)` | `System.out::println` |
+| Конструктор | `() -> new ArrayList<>()` | `ArrayList::new` |
+
+```java
+products.forEach(p -> System.out.println(p));
+products.forEach(System.out::println); // то же самое
+```
+
+### Захват переменных
+
+Лямбда может использовать локальные переменные окружающего метода, но только если они **не изменяются** (являются effectively final):
+
+```java
+int limit = 500;
+products.removeIf(p -> p.getPrice() < limit); // можно
+
+int max = 500;
+max = 600;
+products.removeIf(p -> p.getPrice() < max);   // ошибка компиляции
+```
+
+Сообщение компилятора: `local variables referenced from a lambda expression must be final or effectively final`.
+
+## 6. Другие коллекции
+
+В лекции о коллекциях мы использовали `ArrayList`, `HashSet` и `HashMap`. У каждого интерфейса есть и другие реализации с иными свойствами.
+
+### Множества: порядок элементов
+
+```java
+Set<String> linked = new LinkedHashSet<>(List.of("web", "java", "sql", "java"));
+System.out.println(linked); // [web, java, sql] — порядок добавления
+
+TreeSet<Integer> sorted = new TreeSet<>(List.of(50, 10, 40, 20, 30));
+System.out.println(sorted);            // [10, 20, 30, 40, 50] — всегда отсортировано
+System.out.println(sorted.first());    // 10
+System.out.println(sorted.last());     // 50
+System.out.println(sorted.headSet(30)); // [10, 20] — элементы меньше 30
+System.out.println(sorted.ceiling(25)); // 30 — ближайший не меньше 25
+```
+
+| Реализация | Порядок | Как определяет одинаковые элементы | Скорость |
+|---|---|---|---|
+| `HashSet` | Не гарантирован | `equals` и `hashCode` | Самая высокая |
+| `LinkedHashSet` | Порядок добавления | `equals` и `hashCode` | Почти как у `HashSet` |
+| `TreeSet` | Отсортирован | `compareTo` или `Comparator` | Ниже, но есть поиск «ближайшего» |
+
+Для `HashSet` элементы должны правильно реализовывать `equals` и `hashCode`. Для `TreeSet` — уметь сравниваться: реализовывать `Comparable` или получить `Comparator` в конструкторе.
+
+### Словари: порядок ключей и перебор пар
+
+```java
+Map<String, Integer> hash = new HashMap<>();
+Map<String, Integer> tree = new TreeMap<>();
+Map<String, Integer> linked = new LinkedHashMap<>();
+for (String w : List.of("сыр", "банан", "яблоко", "арбуз")) {
+    hash.put(w, w.length());
+    tree.put(w, w.length());
+    linked.put(w, w.length());
+}
+System.out.println(hash);   // {банан=5, арбуз=5, сыр=3, яблоко=6} — порядок не гарантирован
+System.out.println(tree);   // {арбуз=5, банан=5, сыр=3, яблоко=6} — ключи по алфавиту
+System.out.println(linked); // {сыр=3, банан=5, яблоко=6, арбуз=5} — порядок добавления
+```
+
+Перебирать словарь удобнее всего **по парам** через `entrySet()`:
+
+```java
+for (Map.Entry<String, Integer> entry : tree.entrySet()) {
+    System.out.println(entry.getKey() + " = " + entry.getValue());
+}
+```
+
+Это эффективнее, чем перебирать `keySet()` и для каждого ключа вызывать `get`.
+
+Для подсчёта частоты есть короткий метод `merge`:
+
+```java
+Map<String, Integer> counts = new TreeMap<>();
+for (String word : "java web java sql java web".split(" ")) {
+    counts.merge(word, 1, Integer::sum); // нет ключа — положить 1, есть — прибавить 1
+}
+System.out.println(counts); // {java=3, sql=1, web=2}
+```
+
+### Очередь и стек: `ArrayDeque`
+
+**Очередь** (queue) работает по принципу «первым пришёл — первым ушёл» (FIFO): очередь в кассу, задачи на печать. **Стек** работает по принципу «последним пришёл — первым ушёл» (LIFO): история «назад» в браузере, отмена действий. Обе структуры реализует класс `ArrayDeque` (двусторонняя очередь, интерфейс `Deque`).
+
+```java
+Deque<String> queue = new ArrayDeque<>();
+queue.offer("Анна");          // встать в конец очереди
+queue.offer("Олег");
+queue.offer("Ира");
+System.out.println(queue.peek()); // Анна — кто первый, без удаления
+System.out.println(queue.poll()); // Анна — обслужить и удалить
+System.out.println(queue);        // [Олег, Ира]
+
+Deque<String> history = new ArrayDeque<>();
+history.push("стр. 1");       // положить наверх
+history.push("стр. 2");
+history.push("стр. 3");
+System.out.println(history.pop());  // стр. 3 — снять верхний
+System.out.println(history.peek()); // стр. 2
+```
+
+`poll()`, `pop()` и `peek()` на пустой очереди ведут себя по-разному: `poll` и `peek` возвращают `null`, а `pop` выбрасывает исключение. Старые классы `Stack` и `Vector` в новом коде не используют.
+
+## 7. Stream API
+
+Задача: из списка товаров выбрать дешевле 1000 рублей, упорядочить по цене и получить список их названий. Циклами:
+
+```java
+List<Product> cheap = new ArrayList<>();
+for (Product p : products) {
+    if (p.getPrice() < 1000) {
+        cheap.add(p);
+    }
+}
+Collections.sort(cheap);
+List<String> titles = new ArrayList<>();
+for (Product p : cheap) {
+    titles.add(p.getTitle());
+}
+```
+
+Через **Stream API**:
+
+```java
+List<String> titles = products.stream()
+        .filter(p -> p.getPrice() < 1000)
+        .sorted()
+        .map(Product::getTitle)
+        .toList();
+// [Ручка, Тетрадь, Чай, Кофе, Мышь]
+```
+
+**Поток** (stream) — это не коллекция, а **конвейер обработки** элементов. Код читается как описание того, *что* нужно получить, а не *как* перебирать.
+
+![Конвейер Stream API: источник products.stream, промежуточные операции filter, sorted, map и терминальная операция toList, которая запускает вычисление и возвращает список названий](/materials/java-streams/stream-pipeline.svg)
+
+Конвейер состоит из трёх частей:
+
+1. **Источник**: `collection.stream()`, `Stream.of(1, 2, 3)`, `Arrays.stream(array)`.
+2. **Промежуточные операции** — возвращают новый поток, их можно соединять в цепочку.
+3. **Терминальная операция** — запускает вычисление и выдаёт результат: число, список, значение. После неё поток закрыт.
+
+### Промежуточные операции
+
+| Операция | Что делает | Принимает |
+|---|---|---|
+| `filter(predicate)` | Оставляет элементы, для которых условие истинно | `Predicate` |
+| `map(function)` | Превращает каждый элемент в другой | `Function` |
+| `sorted()`, `sorted(comparator)` | Сортирует | — или `Comparator` |
+| `distinct()` | Убирает повторы (по `equals`) | — |
+| `limit(n)`, `skip(n)` | Берёт первые `n` или пропускает первые `n` | число |
+| `mapToInt(function)` | Превращает в поток чисел `int` | функция, возвращающая `int` |
+
+### Терминальные операции
+
+```java
+long techCount = products.stream()
+        .filter(p -> p.getCategory().equals("техника"))
+        .count();                                         // 2
+
+int total = products.stream().mapToInt(Product::getPrice).sum();  // 62170
+
+boolean hasExpensive = products.stream()
+        .anyMatch(p -> p.getPrice() > 50000);             // true
+
+Optional<Product> cheapest = products.stream()
+        .min(Comparator.comparingInt(Product::getPrice)); // Optional[Ручка (50)]
+
+String categories = products.stream()
+        .map(Product::getCategory)
+        .distinct()
+        .sorted()
+        .collect(Collectors.joining(", "));               // "канцелярия, продукты, техника"
+```
+
+| Операция | Результат |
+|---|---|
+| `toList()`, `collect(Collectors.toList())` | Список |
+| `count()` | Количество элементов |
+| `sum()`, `average()`, `max()`, `min()` | Для числовых потоков после `mapToInt` |
+| `min(comparator)`, `max(comparator)` | `Optional` с элементом |
+| `anyMatch`, `allMatch`, `noneMatch` | `true` или `false` |
+| `forEach(consumer)` | Действие для каждого элемента |
+| `collect(Collectors.joining(", "))` | Строка из элементов |
+| `collect(Collectors.groupingBy(...))` | `Map` с группами |
+
+`min`, `max` и `average` возвращают **`Optional`** — контейнер, который может быть пустым. Для пустого списка минимума нет, и вместо `null` поток честно возвращает пустой `Optional`. Значение достают через `get()` после проверки `isPresent()` или через `orElse(значениеПоУмолчанию)`.
+
+### Группировка
+
+Задача из практической работы №5 — выручка по категориям — через поток решается одним выражением:
+
+```java
+Map<String, Integer> byCategory = products.stream()
+        .collect(Collectors.groupingBy(
+                Product::getCategory,
+                TreeMap::new,
+                Collectors.summingInt(Product::getPrice)));
+// {канцелярия=170, продукты=1100, техника=60900}
+```
+
+`groupingBy` раскладывает элементы по группам по ключу (категории), а `summingInt` считает сумму цен в каждой группе. `TreeMap::new` просит сложить результат в `TreeMap`, чтобы категории шли по алфавиту.
+
+### Важные свойства потоков
+
+- **Ленивость.** Промежуточные операции ничего не выполняют, пока не вызвана терминальная. Поток без терминальной операции не делает ничего.
+- **Одноразовость.** Поток нельзя использовать дважды. Повторный вызов даст `IllegalStateException: stream has already been operated upon or closed`. Нужен новый поток — снова вызовите `stream()`.
+- **Исходная коллекция не меняется.** `filter` не удаляет элементы из `products`, а `sorted` его не сортирует.
+- Внутри лямбд потока не изменяйте внешние переменные и саму коллекцию.
+
+### Циклы или потоки?
+
+Потоки удобны для цепочек «отобрать → преобразовать → собрать». Обычный цикл понятнее, когда:
+
+- нужно прервать обработку посреди (`break`);
+- логика сложная, с несколькими переменными состояния;
+- нужно изменять элементы или исходную коллекцию.
+
+Оба подхода — нормальный Java-код. Читаемость важнее краткости.
+
+## 8. Частые ошибки и как их проверить
+
+| Ситуация | Что происходит | Что проверить |
+|---|---|---|
+| `List<int>`, `Box<double>` | Ошибка: параметр типа — только ссылочный тип | `Integer`, `Double` |
+| `ClassCastException` при работе со списком | Используется «сырой» тип без `<...>` | Укажите параметр типа |
+| `Collections.sort` не компилируется для своих объектов | Класс не реализует `Comparable` | Реализуйте `compareTo` или передайте `Comparator` |
+| Сравнение через `a - b` даёт странный порядок | Переполнение при больших числах | `Integer.compare(a, b)` |
+| `local variables referenced from a lambda expression must be final...` | Лямбда использует изменяемую переменную | Не изменяйте её или скопируйте в новую `final` |
+| `TreeSet` выбрасывает `ClassCastException` | Элементы не умеют сравниваться | `Comparable` или `Comparator` в конструкторе |
+| `stream has already been operated upon or closed` | Поток использован повторно | Создайте новый через `stream()` |
+| Конвейер «ничего не делает» | Нет терминальной операции | Добавьте `toList()`, `count()`, `forEach` |
+| `NoSuchElementException` у `Optional.get()` | `Optional` пустой | `isPresent()` или `orElse(...)` |
+
+## Проверьте себя
+
+1. Какую проблему решают обобщения? Что такое стирание типов и какое ограничение оно накладывает?
+2. Напишите заголовок обобщённого метода, который возвращает последний элемент списка любого типа.
+3. Что означает `<T extends Comparable<T>>`? Зачем нужно это ограничение?
+4. Чем `Comparable` отличается от `Comparator`? Что возвращает `compareTo`?
+5. Как отсортировать товары по категории, а внутри категории по названию?
+6. Что такое функциональный интерфейс? Назовите четыре стандартных и их методы.
+7. Перепишите лямбды ссылками на методы: `s -> s.toUpperCase()`, `x -> System.out.println(x)`, `() -> new HashMap<>()`.
+8. Чем отличаются `HashSet`, `LinkedHashSet` и `TreeSet`? `HashMap`, `LinkedHashMap` и `TreeMap`?
+9. Чем очередь отличается от стека? Какие методы `ArrayDeque` для этого используются?
+10. Из чего состоит конвейер Stream API? Приведите по три промежуточные и терминальные операции.
+11. Почему поток называют ленивым? Можно ли использовать один поток дважды?
+12. Перепишите через Stream API решение задачи «посчитать количество товаров дороже 500 рублей в категории “продукты”».
+
+Попробуйте переписать проект «Аналитика продаж кафе» из практической работы №5 через Stream API: общую выручку, выручку по категориям, самое популярное блюдо и топ-3 продаж. Сравните длину и читаемость кода с вариантом на циклах.
+
+## Источники и что почитать
+
+- [Dev.java: Generics](https://dev.java/learn/language/fp/generics/) — обобщённые типы и методы.
+- [Dev.java: Lambda Expressions](https://dev.java/learn/language/fp/lambdas/) — лямбды, функциональные интерфейсы, ссылки на методы.
+- [Dev.java: The Stream API](https://dev.java/learn/api/collections-and-streams/streams/) — потоки, промежуточные и терминальные операции, коллекторы.
+- [Dev.java: Storing Elements in Stacks and Queues](https://dev.java/learn/api/collections-and-streams/collections-framework/stacks-queues/) — `Queue`, `Deque` и `ArrayDeque`.
+- [Документация Java 21: пакет `java.util.function`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/package-summary.html) — все стандартные функциональные интерфейсы.

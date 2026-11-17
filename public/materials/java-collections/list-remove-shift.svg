@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" role="img" aria-label="Удаление remove(0): элементы справа сдвигаются влево, их индексы уменьшаются на единицу">
+<style>
+text{font-family:'Golos Text',Arial,sans-serif;fill:#292724;font-size:15px}
+.mono{font-family:'JetBrains Mono',Menlo,Consolas,monospace}
+.mut{fill:#716c63}
+.small{font-size:12.5px}
+.b{font-weight:600}
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292724"/></marker></defs>
+<rect width="100%" height="100%" fill="#fffdfa"/>
+<text x="40" y="40" text-anchor="start" class="b">До: titles.remove(0)</text>
+<rect x="40" y="70" width="140" height="48" fill="#f1eee7" stroke="#292724" stroke-width="1.2"/>
+<text x="110" y="99" text-anchor="middle" style="font-size:14px">Тетрадь</text>
+<text x="110" y="62" text-anchor="middle" class="mono mut small">0</text>
+<line x1="62" y1="94" x2="158" y2="94" stroke="#292724" stroke-width="1.5"/>
+<text x="110" y="138" text-anchor="middle" class="mut small">удалён</text>
+<rect x="190" y="70" width="140" height="48" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="260" y="99" text-anchor="middle" style="font-size:14px">Линейка</text>
+<text x="260" y="62" text-anchor="middle" class="mono mut small">1</text>
+<rect x="340" y="70" width="140" height="48" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="410" y="99" text-anchor="middle" style="font-size:14px">Гелевая ручка</text>
+<text x="410" y="62" text-anchor="middle" class="mono mut small">2</text>
+<rect x="490" y="70" width="140" height="48" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="560" y="99" text-anchor="middle" style="font-size:14px">Карандаш</text>
+<text x="560" y="62" text-anchor="middle" class="mono mut small">3</text>
+<text x="40" y="200" text-anchor="start" class="b">После</text>
+<rect x="40" y="230" width="140" height="48" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="110" y="259" text-anchor="middle" style="font-size:14px">Линейка</text>
+<text x="110" y="222" text-anchor="middle" class="mono mut small">0</text>
+<rect x="190" y="230" width="140" height="48" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="260" y="259" text-anchor="middle" style="font-size:14px">Гелевая ручка</text>
+<text x="260" y="222" text-anchor="middle" class="mono mut small">1</text>
+<rect x="340" y="230" width="140" height="48" fill="#fffdfa" stroke="#292724" stroke-width="1.2"/>
+<text x="410" y="259" text-anchor="middle" style="font-size:14px">Карандаш</text>
+<text x="410" y="222" text-anchor="middle" class="mono mut small">2</text>
+<line x1="260" y1="122" x2="120" y2="192" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="5 4"/>
+<line x1="410" y1="122" x2="270" y2="192" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="5 4"/>
+<line x1="560" y1="122" x2="420" y2="192" stroke="#292724" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="5 4"/>
+<text x="500" y="260" text-anchor="start" class="mut" style="font-size:14px">size() был 4, стал 3</text>
+<text x="500" y="282" text-anchor="start" class="mut" style="font-size:14px">индекс 3 больше не существует</text>
+</svg>

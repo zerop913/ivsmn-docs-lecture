@@ -1,0 +1,153 @@
+.sandbox {
+  margin: 1.5rem 0;
+  border: 1px solid #dcd8cf;
+  border-radius: 10px;
+  background: #fffdfa;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e7e3da;
+  background: #f5f2ec;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #716c63;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.run,
+.ghost {
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.run {
+  border: 1px solid #292724;
+  color: #fffdfa;
+  background: #292724;
+}
+
+.run:hover {
+  background: #45413b;
+}
+
+.ghost {
+  border: 1px solid #cfcac0;
+  color: #292724;
+  background: #fffdfa;
+}
+
+.ghost:hover {
+  background: #f1eee7;
+}
+
+.run:focus-visible,
+.ghost:focus-visible,
+.editor:focus-visible {
+  outline: 2px solid #b4541e;
+  outline-offset: 2px;
+}
+
+.source :global(pre) {
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.source > :global(div) {
+  margin: 0 !important;
+}
+
+.source > :global(div + div) {
+  border-top: 1px dashed #e7e3da;
+}
+
+.hidden {
+  display: none;
+}
+
+.editor {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 14px 16px;
+  font: 0.875rem/1.6 "JetBrains Mono", Menlo, Consolas, monospace;
+  color: #292724;
+  background: #fffdfa;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #e7e3da;
+  background: #fffdfa;
+}
+
+.hiddenFrame {
+  display: none;
+}
+
+.console {
+  border-top: 1px solid #e7e3da;
+  padding: 10px 16px 12px;
+  font: 0.85rem/1.55 "JetBrains Mono", Menlo, Consolas, monospace;
+  background: #faf8f4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.consoleTitle {
+  margin-bottom: 4px;
+  font: 600 0.72rem/1.4 "Golos Text", Arial, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8a8478;
+}
+
+.log {
+  color: #292724;
+}
+
+.info {
+  color: #716c63;
+}
+
+.warn {
+  color: #8a5a00;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.empty,
+.hint {
+  color: #8a8478;
+}
+
+.hint {
+  border-top: 1px solid #e7e3da;
+  padding: 8px 16px;
+  font-size: 0.8rem;
+}

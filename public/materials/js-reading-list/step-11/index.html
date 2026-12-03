@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Список чтения</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <h1>Список чтения</h1>
+      <p id="stats" class="stats" aria-live="polite">Книг: 0</p>
+    </header>
+
+    <form id="book-form" class="book-form" novalidate>
+      <h2>Добавить книгу</h2>
+      <label>
+        Название
+        <input name="title" type="text" required>
+      </label>
+      <label>
+        Автор
+        <input name="author" type="text" required>
+      </label>
+      <label>
+        Страниц
+        <input name="pages" type="number" min="1" required>
+      </label>
+      <p id="form-error" class="form-error" role="alert"></p>
+      <button type="submit">Добавить</button>
+    </form>
+
+    <section class="books" aria-labelledby="books-title">
+      <div class="books-head">
+        <h2 id="books-title">Мои книги</h2>
+        <div class="filters" role="group" aria-label="Показать">
+          <button type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="reading" aria-pressed="false">Читаю</button>
+          <button type="button" data-filter="done" aria-pressed="false">Прочитано</button>
+        </div>
+      </div>
+      <ul id="book-list" class="book-list"></ul>
+      <p id="empty" class="empty" hidden>Здесь пока пусто.</p>
+    </section>
+  </main>
+</body>
+</html>

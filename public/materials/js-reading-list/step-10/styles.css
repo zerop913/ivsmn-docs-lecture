@@ -1,0 +1,92 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 "Golos Text", Arial, sans-serif;
+  color: #292724;
+  background: #f5f2ec;
+}
+
+.app {
+  width: min(100% - 32px, 720px);
+  margin: 32px auto;
+  display: grid;
+  gap: 24px;
+}
+
+.app-header h1 { margin: 0; }
+.stats { margin: 4px 0 0; color: #716c63; }
+
+.book-form,
+.books {
+  padding: 20px;
+  border: 1px solid #dcd8cf;
+  border-radius: 12px;
+  background: #fffdfa;
+}
+
+.book-form { display: grid; gap: 12px; }
+.book-form h2, .books h2 { margin: 0; font-size: 1.2rem; }
+.book-form label { display: grid; gap: 4px; font-weight: 500; }
+
+input, button { font: inherit; }
+
+input {
+  padding: 8px 10px;
+  border: 1px solid #cfcac0;
+  border-radius: 8px;
+}
+
+input[aria-invalid="true"] { border-color: #b3261e; }
+
+button {
+  padding: 8px 14px;
+  border: 1px solid #292724;
+  border-radius: 8px;
+  color: #292724;
+  background: #fffdfa;
+  cursor: pointer;
+}
+
+button[type="submit"] { justify-self: start; color: #fffdfa; background: #292724; }
+button:focus-visible, input:focus-visible { outline: 2px solid #b4541e; outline-offset: 2px; }
+
+.form-error { margin: 0; min-height: 1.5em; color: #b3261e; }
+
+.books-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.filters { display: flex; gap: 6px; }
+.filters button { padding: 4px 12px; border-color: #cfcac0; }
+.filters button[aria-pressed="true"] { border-color: #292724; color: #fffdfa; background: #292724; }
+
+.book-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+
+.book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e7e3da;
+  border-radius: 10px;
+}
+
+.book-info { flex: 1 1 220px; }
+.book-title { margin: 0; font-weight: 600; }
+.book-meta { margin: 0; color: #716c63; font-size: 0.9rem; }
+
+.book.is-read { background: #f1eee7; }
+.book.is-read .book-title { text-decoration: line-through; text-decoration-color: #b4541e; }
+
+.book-actions { display: flex; gap: 6px; }
+.book-actions button { padding: 4px 10px; font-size: 0.9rem; }
+.book-actions [data-action="toggle"][aria-pressed="true"] { border-color: #b4541e; color: #b4541e; }
+
+.empty { margin: 8px 0 0; color: #716c63; }

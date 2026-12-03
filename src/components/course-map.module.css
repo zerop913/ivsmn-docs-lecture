@@ -1,0 +1,43 @@
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.heading :global(.course-icon) {
+  flex: none;
+  color: #716c63;
+}
+
+.list {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0.4em 0;
+}
+
+.list a {
+  text-decoration-line: underline;
+  text-decoration-color: #c9c6bf;
+}
+
+.list a:hover {
+  text-decoration-color: #171717;
+}
+
+.practice {
+  padding-left: 1.5rem;
+}
+
+.practice :global(.course-icon) {
+  flex: none;
+  position: relative;
+  top: 2px;
+  color: #8a8478;
+}

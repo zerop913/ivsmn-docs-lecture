@@ -1,0 +1,524 @@
+---
+title: "Работа с DOM"
+---
+
+# Лекция 10. Работа с DOM
+
+Три прошлые лекции мы изучали сам язык: переменные, условия, функции, массивы и объекты. Всё это время результат жил в консоли. Сегодня JavaScript наконец выходит на страницу: мы научимся **находить элементы**, **менять их текст, атрибуты и классы** и **создавать новые элементы из данных**. К концу лекции «Список чтения» впервые появится в браузере — не в консоли, а как настоящий список.
+
+## После этой лекции
+
+Вы сможете объяснить, что такое DOM и чем он отличается от HTML-файла, найти элемент через `querySelector`, безопасно изменить текст через `textContent`, управлять оформлением через `classList`, создать элемент через `createElement` и вывести на страницу массив объектов с помощью функции `render`.
+
+---
+
+## 1. DOM — объектная модель документа
+
+Браузер получает HTML как **текст**. Работать с текстом программе неудобно: чтобы поменять заголовок, пришлось бы искать в строке нужный кусок. Поэтому браузер разбирает HTML и строит из него **дерево объектов** — **DOM** (*Document Object Model*, объектная модель документа).
+
+![HTML-код и его DOM-дерево: document → html → head и body → main → h1 и ul → li](/materials/js-10/dom-tree.svg)
+
+Каждый тег превращается в **объект-узел**, а вложенность тегов — в отношения «родитель — потомок»:
+
+- `main` — **родитель** для `h1` и `ul`;
+- `h1` и `ul` — **дочерние** элементы `main` и **соседи** друг другу;
+- на вершине дерева — объект `document`, представляющий документ целиком. С него начинается любой поиск.
+
+Дерево показывает **отношения между элементами**, а не их расположение на экране. Карточка может стоять справа или слева благодаря CSS Grid, но её место в DOM от этого не меняется.
+
+Строго говоря, в дереве есть не только элементы, но и **текстовые узлы**: текст «Дюна» внутри `<li>` — отдельный узел. На схемах их обычно не рисуют. Пока достаточно различать: **элемент** — это то, что получилось из тега; **узел** — общее название для любой части дерева.
+
+### HTML-файл, DOM и экран — это разные вещи
+
+![Три уровня: HTML-файл на диске, DOM в памяти браузера, экран. JavaScript меняет DOM](/materials/js-10/three-levels.svg)
+
+| Уровень | Что это | Где смотреть |
+| --- | --- | --- |
+| HTML-файл | Исходный текст, сохранённый разработчиком | Редактор кода |
+| DOM | Текущая структура страницы в памяти браузера | Вкладка Elements в DevTools |
+| Экран | Результат применения стилей и отрисовки | Окно браузера |
+
+Из этого следуют три важных факта:
+
+1. **JavaScript меняет DOM, а не файл.** После изменения текста через скрипт `index.html` на диске остаётся прежним. Вкладка Elements показывает DOM — поэтому там видны изменения, которых нет в файле.
+2. **Браузер сам перерисовывает экран** после изменения DOM. Перезагружать страницу не нужно.
+3. **DOM живёт, пока открыта страница.** При перезагрузке браузер строит DOM заново из HTML-файла — все изменения, сделанные скриптом, исчезают. Как их сохранить — тема лекции 12.
+
+`document` и всё, что мы сегодня изучим, — это **Web API**, возможности браузера, а не часть самого языка. Как говорилось в лекции 06, в Node.js объекта `document` нет.
+
+## 2. Поиск элементов
+
+Прежде чем что-то изменить, элемент нужно **найти** и получить на него ссылку. Главные инструменты — `querySelector` и `querySelectorAll`. Они принимают **CSS-селектор** — тот же, что вы писали в стилях:
+
+```js
+const title = document.querySelector("h1");            // по тегу
+const list = document.querySelector("#book-list");     // по id
+const firstBook = document.querySelector(".book");     // по классу — первый
+const books = document.querySelectorAll(".book");      // по классу — все
+```
+
+| Метод | Если нашёл | Если не нашёл |
+| --- | --- | --- |
+| `querySelector(селектор)` | **Первый** подходящий элемент | `null` |
+| `querySelectorAll(селектор)` | Набор **всех** подходящих (`NodeList`) | Пустой набор, `length === 0` |
+
+Синтаксис селектора тот же, что в CSS, но действие разное: CSS **применяет правило** ко всем совпадениям, а JavaScript **получает ссылки** на элементы, чтобы потом с ними работать.
+
+<JsSandbox preview height={130}>
+
+```html
+<h1>Список чтения</h1>
+<ul id="book-list">
+  <li class="book">Дюна</li>
+  <li class="book">Солярис</li>
+  <li class="book">Гиперион</li>
+</ul>
+```
+
+```js
+const title = document.querySelector("h1");
+const books = document.querySelectorAll(".book");
+const missing = document.querySelector(".nothing-here");
+
+console.log(title);
+console.log("Книг на странице:", books.length);
+console.log(missing); // null — ничего не нашлось
+
+for (const book of books) {
+  console.log(book.textContent);
+}
+```
+
+</JsSandbox>
+
+`NodeList` похож на массив: у него есть `length`, его можно перебрать через `for...of` или `forEach`. Но это **не массив**: методов `map` и `filter` у него нет. Если они нужны, превратите набор в массив: `[...books]` или `Array.from(books)`.
+
+### Поиск внутри элемента
+
+`querySelector` есть не только у `document`, но и у любого элемента. Тогда поиск идёт **только среди его потомков**:
+
+```js
+const card = document.querySelector(".book");
+const button = card.querySelector("button"); // кнопка внутри этой карточки
+```
+
+Это удобно, когда на странице много одинаковых карточек: не нужно давать каждой кнопке свой `id`.
+
+### Когда элемента нет
+
+`querySelector` возвращает `null`, если ничего не найдено. Попытка обратиться к свойству `null` — одна из самых частых ошибок в браузерном JavaScript:
+
+```text
+Uncaught TypeError: Cannot set properties of null (setting 'textContent')
+```
+
+Прочитать её нужно так: «вы пытались записать `textContent` в `null`», то есть элемент **не был найден**. Причины почти всегда одни и те же:
+
+- опечатка в селекторе: `"book-list"` вместо `"#book-list"` (забыли `#` или `.`);
+- такого элемента нет в HTML, или у него другой `id`/класс;
+- скрипт выполнился **до** того, как браузер прочитал разметку — нет `defer` (лекция 06).
+
+Если элемента может не быть по задумке, проверьте результат:
+
+```js
+const notice = document.querySelector("#notice");
+if (notice) {
+  notice.textContent = "Данные обновлены";
+}
+```
+
+## 3. Изменение текста: textContent
+
+Самое частое действие — поменять текст элемента. Для этого есть свойство `textContent`:
+
+<JsSandbox preview height={110}>
+
+```html
+<h1>Список чтения</h1>
+<p id="stats">Загрузка…</p>
+```
+
+```js
+const stats = document.querySelector("#stats");
+
+console.log("Было:", stats.textContent);   // читаем
+stats.textContent = "Книг: 3 · прочитано: 1"; // записываем
+```
+
+</JsSandbox>
+
+Важно знать про `textContent` две вещи:
+
+1. **Присваивание заменяет всё содержимое элемента.** Если записать текст в `<article>`, внутри которого были заголовок и кнопка, они исчезнут: останется только новый текст. Поэтому для выводимых значений заводят **отдельный элемент**, например `<p id="stats">`.
+2. **Строка не разбирается как HTML.** Если записать `"<b>Дюна</b>"`, на странице так и появится текст с угловыми скобками.
+
+### textContent или innerHTML?
+
+У элементов есть и свойство `innerHTML`, которое **разбирает строку как HTML-разметку**:
+
+![textContent выводит строку как есть, innerHTML разбирает её как HTML — это риск при пользовательском вводе](/materials/js-10/text-vs-html.svg)
+
+Кажется удобным: можно одной строкой вставить целый кусок разметки. Но если в строку попадает то, что ввёл пользователь, — это **дыра в безопасности**. Злоумышленник может ввести вместо названия книги разметку с вредоносным кодом, и браузер её выполнит. Такая атака называется **XSS** (*cross-site scripting*) и входит в число самых распространённых уязвимостей веба.
+
+Правило курса:
+
+- для **текста** — всегда `textContent`;
+- для **структуры** — создание элементов через `createElement` (раздел 6);
+- `innerHTML` — только для разметки, которую вы полностью написали сами, и никогда — для данных пользователя.
+
+## 4. Атрибуты
+
+Атрибуты читают и меняют методами `getAttribute` и `setAttribute`:
+
+```js
+const link = document.querySelector("a");
+
+link.getAttribute("href");              // прочитать
+link.setAttribute("href", "/books");    // записать
+link.removeAttribute("target");         // удалить
+link.hasAttribute("download");          // есть ли — true или false
+```
+
+Значения атрибутов — **всегда строки**. `getAttribute("aria-pressed")` вернёт `"false"` — строку, а не логическое `false`. Помните из лекции 07: `"false"` — истинное значение! Сравнивайте строки явно: `=== "true"`.
+
+Для многих стандартных атрибутов есть одноимённые **свойства** элемента — с ними удобнее:
+
+```js
+image.src = "cover.jpg";
+image.alt = "Обложка книги «Дюна»";
+input.value;            // текущее значение поля ввода — пригодится в лекции 11
+button.disabled = true; // логическое значение, а не строка
+section.hidden = true;  // скрыть элемент
+```
+
+### data-атрибуты: свои данные в разметке
+
+Иногда к элементу нужно «прикрепить» данные — например, `id` книги, чтобы потом понять, к какой книге относится кнопка. Для этого есть атрибуты `data-*`, а в JavaScript — свойство `dataset`:
+
+```html
+<li class="book" data-id="42" data-genre="фантастика">Дюна</li>
+```
+
+```js
+const item = document.querySelector(".book");
+item.dataset.id;          // "42" — строка!
+item.dataset.genre;       // "фантастика"
+item.dataset.status = "done"; // появится атрибут data-status="done"
+```
+
+Мы воспользуемся `data-id` в лекции 11, чтобы по нажатию кнопки понять, какую книгу отметить прочитанной.
+
+## 5. Классы и стили
+
+### classList — главный способ менять оформление
+
+JavaScript может менять стили напрямую через свойство `style`:
+
+```js
+title.style.color = "#b4541e";
+title.style.fontSize = "32px"; // в JS — camelCase: font-size → fontSize
+```
+
+Но так делать стоит редко. Хорошая практика — **оформление описывать в CSS, а из JavaScript только переключать классы**. Тогда JavaScript решает, **какое состояние** у элемента, а CSS — **как это состояние выглядит**. Дизайнер может поменять цвет выбранной карточки, не трогая скрипт.
+
+```js
+card.classList.add("is-read");       // добавить класс
+card.classList.remove("is-read");    // убрать
+card.classList.toggle("is-read");    // переключить: был — убрать, не было — добавить
+card.classList.contains("is-read");  // есть ли — true/false
+card.classList.toggle("is-read", isRead); // добавить, если isRead истинно, иначе убрать
+```
+
+<JsSandbox preview height={150}>
+
+```css
+.book { padding: 8px 12px; border: 1px solid #cfcac0; border-radius: 8px; margin-bottom: 6px; list-style: none; }
+.book.is-read { background: #f1eee7; text-decoration: line-through; color: #716c63; }
+```
+
+```html
+<ul style="padding:0">
+  <li class="book">Дюна</li>
+  <li class="book">Солярис</li>
+  <li class="book">Гиперион</li>
+</ul>
+```
+
+```js
+const books = document.querySelectorAll(".book");
+
+books[0].classList.add("is-read");
+books[2].classList.toggle("is-read");
+
+console.log(books[0].classList.contains("is-read")); // true
+console.log(books[1].className);                      // "book"
+```
+
+</JsSandbox>
+
+Имена классов-состояний часто начинают с `is-`: `is-read`, `is-active`, `is-open`. Так сразу видно, что класс описывает **состояние**, а не компонент.
+
+Запись `.book.is-read` в CSS (без пробела) означает «элемент, у которого **оба** класса». С пробелом, `.book .is-read`, это был бы элемент с `is-read` **внутри** `.book` — совсем другое.
+
+Помните и о псевдоклассах из лекции 05: `:hover` и `:focus-visible` браузер включает сам, их не нужно дублировать классами. Класс нужен для состояния, которое **знает только программа**: книга прочитана, вкладка выбрана, меню открыто.
+
+## 6. Создание и удаление элементов
+
+До сих пор мы меняли элементы, которые уже были в HTML. Но список книг заранее неизвестен: пользователь будет добавлять свои. Значит, элементы нужно **создавать из данных**.
+
+### createElement и append
+
+Создание элемента — три шага: **создать**, **настроить**, **вставить**.
+
+<JsSandbox preview height={120}>
+
+```html
+<ul id="book-list"></ul>
+```
+
+```js
+const list = document.querySelector("#book-list");
+
+// 1. Создать — элемент пока существует только в памяти
+const item = document.createElement("li");
+
+// 2. Настроить
+item.textContent = "Пикник на обочине";
+item.classList.add("book");
+item.dataset.id = "2";
+
+// 3. Вставить в документ — теперь он появится на странице
+list.append(item);
+
+console.log(list.children.length); // 1
+```
+
+</JsSandbox>
+
+Пока элемент не вставлен в документ, его не видно — он «висит» в памяти. Это удобно: сначала полностью собираем элемент, потом вставляем одним действием.
+
+Способы вставки:
+
+| Метод | Куда вставляет |
+| --- | --- |
+| `parent.append(el)` | В конец родителя |
+| `parent.prepend(el)` | В начало родителя |
+| `el.before(other)` | Перед элементом `el` |
+| `el.after(other)` | После элемента `el` |
+| `parent.replaceChildren(a, b, …)` | Заменить всё содержимое родителя |
+
+`append` может принимать несколько элементов сразу: `info.append(title, meta)`.
+
+### Удаление
+
+```js
+item.remove();              // удалить элемент из документа
+list.replaceChildren();     // очистить список целиком
+```
+
+### Собираем вложенную структуру
+
+Карточка книги обычно сложнее одного `<li>`. Соберём её из нескольких элементов — каждый со своим классом и текстом:
+
+<JsSandbox preview height={110}>
+
+```css
+.book { padding: 10px 14px; border: 1px solid #e7e3da; border-radius: 10px; list-style: none; }
+.book-title { margin: 0; font-weight: 600; }
+.book-meta { margin: 0; color: #716c63; font-size: 0.9rem; }
+```
+
+```html
+<ul id="book-list" style="padding:0"></ul>
+```
+
+```js
+const book = { id: 1, title: "Мастер и Маргарита", author: "Михаил Булгаков", pages: 480 };
+
+const item = document.createElement("li");
+item.className = "book";
+
+const title = document.createElement("p");
+title.className = "book-title";
+title.textContent = book.title;
+
+const meta = document.createElement("p");
+meta.className = "book-meta";
+meta.textContent = `${book.author}, ${book.pages} стр.`;
+
+item.append(title, meta);
+document.querySelector("#book-list").append(item);
+```
+
+</JsSandbox>
+
+Получилось длиннее, чем строка с `innerHTML`, зато **безопасно**: что бы ни было в `book.title`, оно попадёт на страницу как текст.
+
+## 7. Отрисовка списка из массива: функция render
+
+Теперь соединим всё, что знаем: **массив объектов** из лекции 09 и **создание элементов**. Идея простая и очень важная:
+
+![Отрисовка: массив books → функция render() → элементы li в списке на странице](/materials/js-10/render.svg)
+
+1. Данные хранятся в массиве.
+2. Функция `createBookItem(book)` превращает **одну** книгу в элемент.
+3. Функция `render()` превращает **весь** массив в содержимое списка.
+
+<JsSandbox preview height={310}>
+
+```css
+.book-list { padding: 0; display: grid; gap: 8px; }
+.book { padding: 10px 14px; border: 1px solid #e7e3da; border-radius: 10px; list-style: none; }
+.book.is-read { background: #f1eee7; }
+.book.is-read .book-title { text-decoration: line-through; }
+.book-title { margin: 0; font-weight: 600; }
+.book-meta { margin: 0; color: #716c63; font-size: 0.9rem; }
+.stats { color: #716c63; margin: 0; }
+```
+
+```html
+<p id="stats" class="stats"></p>
+<ul id="book-list" class="book-list"></ul>
+```
+
+```js
+const books = [
+  { id: 1, title: "Мастер и Маргарита", author: "Михаил Булгаков", pages: 480, read: true },
+  { id: 2, title: "Пикник на обочине", author: "Аркадий и Борис Стругацкие", pages: 224, read: false },
+  { id: 3, title: "Грокаем алгоритмы", author: "Адитья Бхаргава", pages: 288, read: false },
+];
+
+const list = document.querySelector("#book-list");
+const stats = document.querySelector("#stats");
+
+function createBookItem(book) {
+  const item = document.createElement("li");
+  item.className = "book";
+  item.dataset.id = book.id;
+  item.classList.toggle("is-read", book.read);
+
+  const title = document.createElement("p");
+  title.className = "book-title";
+  title.textContent = book.title;
+
+  const meta = document.createElement("p");
+  meta.className = "book-meta";
+  meta.textContent = `${book.author}, ${book.pages} стр.`;
+
+  item.append(title, meta);
+  return item;
+}
+
+function render() {
+  const items = books.map(createBookItem);  // массив книг → массив элементов
+  list.replaceChildren(...items);           // заменить содержимое списка
+  const done = books.filter((book) => book.read).length;
+  stats.textContent = `Книг: ${books.length} · прочитано: ${done}`;
+}
+
+render();
+```
+
+</JsSandbox>
+
+Обратите внимание на три приёма:
+
+- `books.map(createBookItem)` — мы передаём функцию в `map` **без скобок**: `map` сам вызовет её для каждой книги. Результат — массив элементов.
+- `list.replaceChildren(...items)` — spread «разворачивает» массив в отдельные аргументы. Старое содержимое списка удаляется, новое вставляется.
+- `render()` **полностью перерисовывает** список по данным. Нажмите «Изменить код», добавьте в массив четвёртую книгу или поменяйте `read` — и запустите снова.
+
+Это ключевая идея современных интерфейсов: **страница — отображение данных**. Мы не «подкручиваем» отдельные элементы, а меняем данные и заново рисуем то, что от них зависит. На этом принципе построены React, Vue и другие фреймворки, которые вы, возможно, будете изучать дальше. В лекции 12 мы доведём эту идею до конца.
+
+## 8. Мостик к следующей лекции: реакция на нажатие
+
+Пока скрипт выполняет всё один раз — при загрузке. Чтобы страница реагировала на действия, нужны **события**. Подробно мы разберём их в лекции 11, а сейчас — один пример, чтобы увидеть, как всё складывается:
+
+<JsSandbox preview height={110}>
+
+```html
+<p id="counter">Прочитано книг: 0</p>
+<button type="button" id="read-button">Я дочитал книгу</button>
+```
+
+```js
+const counter = document.querySelector("#counter");
+const button = document.querySelector("#read-button");
+let count = 0;
+
+button.addEventListener("click", () => {
+  count++;
+  counter.textContent = `Прочитано книг: ${count}`;
+});
+```
+
+</JsSandbox>
+
+Нажмите кнопку в окне результата несколько раз. `addEventListener` говорит браузеру: «когда по кнопке кликнут, вызови эту функцию». Всё остальное вы уже знаете: поиск элемента, переменная-счётчик, шаблонная строка и `textContent`.
+
+## 9. Диагностика
+
+Если что-то не работает, проверяйте цепочку по порядку: **файл подключён → элемент найден → свойство изменено → стиль применился**.
+
+| Наблюдение | Где искать ошибку |
+| --- | --- |
+| Скрипт вообще не выполняется | Путь в `src`, вкладка Network, ошибки в Console |
+| `Cannot read/set properties of null` | Селектор (`#`, `.`), наличие элемента в HTML, атрибут `defer` |
+| Элемент создан, но его не видно | Забыли вставить: `append`, `prepend` |
+| Класс добавился, но вид прежний | Правило CSS, селектор `.a.b` против `.a .b`, каскад — смотрите в Elements → Styles |
+| На странице видны теги `<b>` как текст | Так и должно быть с `textContent`; для структуры создавайте элементы |
+| Список дублируется при повторном `render` | Используйте `replaceChildren`, а не `append` в цикле поверх старого |
+
+Вкладка **Elements** — ваш главный помощник: в ней видно текущее состояние DOM. Выделите элемент в Elements, и в консоли он станет доступен как `$0`: можно сразу проверить `$0.classList` или `$0.textContent`.
+
+## 10. Шаг проекта: «Список чтения» на странице
+
+Переносим список из консоли на страницу.
+
+1. В `index.html` добавьте внутрь `<main>` шапку со статистикой и список:
+
+```html
+<main class="app">
+  <header class="app-header">
+    <h1>Список чтения</h1>
+    <p id="stats" class="stats">Книг: 0</p>
+  </header>
+
+  <section class="books">
+    <h2>Мои книги</h2>
+    <ul id="book-list" class="book-list"></ul>
+    <p id="empty" class="empty" hidden>Здесь пока пусто.</p>
+  </section>
+</main>
+```
+
+2. В `script.js` перенесите массив `books` и функции `getStats` и `getVisibleBooks` из прошлого шага, добавьте `createBookItem` и `render` из раздела 7.
+3. В `render` покажите сообщение «Здесь пока пусто», если массив пуст: `empty.hidden = books.length > 0;`.
+4. Проверьте: удалите все книги из массива — появилось ли сообщение? Добавьте книгу с названием `<b>Тест</b>` — отобразились ли угловые скобки как текст?
+
+Готовый результат шага: [открыть страницу](/materials/js-reading-list/step-10/index.html), [index.html](/materials/js-reading-list/step-10/index.html), [script.js](/materials/js-reading-list/step-10/script.js), [styles.css](/materials/js-reading-list/step-10/styles.css).
+
+## Итоги
+
+- DOM — дерево объектов, которое браузер строит из HTML. JavaScript меняет DOM, а не файл; после перезагрузки DOM строится заново.
+- `querySelector` возвращает первый элемент или `null`, `querySelectorAll` — набор всех элементов.
+- `textContent` — для текста (безопасно), `innerHTML` — не для пользовательских данных.
+- Значения атрибутов — строки. Свои данные храним в `data-*` и читаем через `dataset`.
+- Оформление — в CSS, из JS переключаем классы через `classList`.
+- Элементы создаём через `createElement`, вставляем через `append`, удаляем через `remove`.
+- Функция `render` превращает данные в разметку: меняем данные — перерисовываем.
+
+## Проверьте себя
+
+1. Почему после изменения текста через JavaScript файл `index.html` остаётся прежним? Где увидеть изменения?
+2. Что вернут `querySelector(".missing")` и `querySelectorAll(".missing")`, если таких элементов нет?
+3. Ошибка `Cannot set properties of null (setting 'textContent')`. Назовите три возможные причины.
+4. Почему для названия книги, введённого пользователем, нельзя использовать `innerHTML`?
+5. Чем `.book.is-read` отличается от `.book .is-read`?
+6. Элемент создан через `createElement` и настроен, но его нет на странице. Что забыли?
+
+## Что почитать
+
+- [learn.javascript.ru: DOM-дерево](https://learn.javascript.ru/dom-nodes), [поиск элементов](https://learn.javascript.ru/searching-elements-dom), [изменение документа](https://learn.javascript.ru/modifying-document)
+- [MDN: Управление документами (DOM)](https://developer.mozilla.org/ru/docs/Learn/JavaScript/Client-side_web_APIs/Manipulating_documents)
+- [MDN: `classList`](https://developer.mozilla.org/ru/docs/Web/API/Element/classList) и [`textContent`](https://developer.mozilla.org/ru/docs/Web/API/Node/textContent)
+- [OWASP: межсайтовый скриптинг (XSS)](https://owasp.org/www-community/attacks/xss/)

@@ -255,3 +255,38 @@ article hr {
     white-space: nowrap;
   }
 }
+
+/* ===== Разделы курса в боковом меню ===== */
+
+.nav-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #171717;
+}
+
+.nav-section .course-icon {
+  flex: none;
+  color: #737370;
+}
+
+.nav-practice {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding-left: 2px;
+}
+
+.nav-practice > span {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+.nav-practice .course-icon {
+  flex: none;
+  position: relative;
+  top: 2px;
+  color: #8a8478;
+}

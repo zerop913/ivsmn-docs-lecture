@@ -72,11 +72,13 @@ const jsSection: CourseSection = {
   icon: "js",
   items: [
     lecture("lecture-06-js-intro", "06", "Введение в JavaScript и подключение скриптов"),
+    practice("practice-05-js-intro", "5", "Первый скрипт: подключение, консоль и ошибки"),
     lecture("lecture-07-js-basics", "07", "Переменные, типы данных и операторы"),
     lecture("lecture-08-js-logic-functions", "08", "Условия, циклы и функции"),
     lecture("lecture-09-js-arrays-objects", "09", "Массивы и объекты"),
     lecture("lecture-10-js-dom", "10", "Работа с DOM"),
     lecture("lecture-11-js-events-forms", "11", "События, формы и пользовательский ввод"),
+    practice("practice-06-js-cinema", "6", "Касса кинотеатра"),
     lecture("lecture-12-js-state-storage", "12", "Состояние приложения и localStorage"),
   ],
 };

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кинотеатр «Орбита»</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Кинотеатр «Орбита»</h1>
+    <p>Выберите сеанс, отметьте места и оформите бронь.</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="hall-title">
+      <h2 id="hall-title">Зал</h2>
+      <div id="sessions" class="sessions"><!-- кнопки сеансов создаёт скрипт --></div>
+
+      <div class="screen">Экран</div>
+      <div id="hall" class="hall"><!-- кресла создаёт скрипт --></div>
+
+      <ul class="legend">
+        <li><span class="seat"></span> свободно</li>
+        <li><span class="seat vip"></span> VIP</li>
+        <li><span class="seat selected"></span> ваш выбор</li>
+        <li><span class="seat taken"></span> занято</li>
+      </ul>
+      <p id="stats" class="stats"></p>
+    </section>
+
+    <aside>
+      <section aria-labelledby="order-title">
+        <h2 id="order-title">Ваш заказ</h2>
+        <p id="selected-list">Места не выбраны</p>
+        <p class="total">Итого: <strong id="total">0 ₽</strong></p>
+        <p id="hall-message" class="message" role="status"></p>
+
+        <form id="booking-form" novalidate>
+          <label>Имя <input name="client" type="text" autocomplete="name"></label>
+          <label>Эл. почта <input name="email" type="email" autocomplete="email"></label>
+          <label class="check"><input name="student" type="checkbox"> Я студент (скидка 20%)</label>
+          <p id="form-error" class="error" role="alert"></p>
+          <button type="submit">Забронировать</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="bookings-title">
+        <h2 id="bookings-title">Мои брони</h2>
+        <p id="bookings-empty">Пока нет ни одной брони.</p>
+        <ul id="bookings" class="bookings"></ul>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>
